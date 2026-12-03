@@ -1,4 +1,4 @@
-# urban-flood-sim
+# urban_flood_sim
 
 Open, verifiable modelling of **urban pluvial (surface-water) flooding**, meant to run anywhere the data allow.
 The hydraulics are not ours: every run uses **LISFLOOD-FP**, a peer-reviewed 2D flood model with GPU solvers
