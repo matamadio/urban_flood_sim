@@ -1,0 +1,56 @@
+{
+  "case": "EA Test 4",
+  "inputs": "Zenodo 10.5281/zenodo.4661888, ea4.zip (CC-BY-4.0)",
+  "date": "2026-12-03",
+  "engine": {
+    "engine": "LISFLOOD-FP",
+    "version": "8.3",
+    "zenodo_record": 13121119,
+    "md5": "abaa2e41b58f6c7df4443274bf130d4a",
+    "build": "cpu",
+    "precision": "single",
+    "sha256": "a74ab84f3d78b8645f374951e8faf8b0df66af871d49772c5d59eb499f648b6c"
+  },
+  "comparisons": [
+    {
+      "test": "ours acc",
+      "reference": "published acc",
+      "max_abs_depth_diff": 0.005503241912869812,
+      "rmse_depth": 0.00027031274074648963,
+      "max_abs_speed_diff": 0.04127970708406533,
+      "rmse_speed": 0.001345321492098345
+    },
+    {
+      "test": "ours fv1",
+      "reference": "published fv1",
+      "max_abs_depth_diff": 0.0027678394882233283,
+      "rmse_depth": 0.00010314825993016659,
+      "max_abs_speed_diff": 0.0076,
+      "rmse_speed": 0.00032351318149911385
+    },
+    {
+      "test": "ours acc",
+      "reference": "published dg2",
+      "max_abs_depth_diff": 0.01657500372367369,
+      "rmse_depth": 0.0011444758856218717,
+      "max_abs_speed_diff": 0.0911183796795717,
+      "rmse_speed": 0.010604316000564775
+    },
+    {
+      "test": "published acc",
+      "reference": "published dg2",
+      "max_abs_depth_diff": 0.016806975753604243,
+      "rmse_depth": 0.0010908362198737225,
+      "max_abs_speed_diff": 0.09289164873884101,
+      "rmse_speed": 0.010672707909983462
+    },
+    {
+      "test": "published fv1",
+      "reference": "published dg2",
+      "max_abs_depth_diff": 0.03771747973569018,
+      "rmse_depth": 0.004711781714938294,
+      "max_abs_speed_diff": 0.08794144353899885,
+      "rmse_speed": 0.02600079940732523
+    }
+  ]
+}

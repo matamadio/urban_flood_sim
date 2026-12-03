@@ -11,13 +11,14 @@ Scope is urban pluvial flooding first, run on a local GPU, with the 3D viewer la
 - [ ] Run the verification and `tests/quick_test.sh` of LISFLOOD-FP on the CUDA build (local GPU).
 - [ ] Find out why FV1 diverges on the street grid.
 
-## 2. Benchmarks
+## 2. Benchmarks ([results](BENCHMARKS.md))
 
-- [ ] Environment Agency 2D benchmark tests (Néelz & Pender 2013), urban **test 8A** (rain and inflow on a
-  Glasgow district). Score depth and speed at its gauges against the published packages.
-- [ ] LISFLOOD-FP's own cases: EA test 5 and Carlisle ship with 8.3. 8.3's `paper/cases/ea_test4/get_data.sh`
-  downloads EA test 4 and its reference. Zenodo 6907286 holds Sharifian et al.'s Glasgow and Cockermouth results.
-- [ ] Publish the scores in METHOD.md and run them in CI (CPU, small cases) and on the GPU (all).
+- [x] EA Test 4 at 5 m: the 8.3 build reproduces the published 8.0 outputs (depth RMSE 0.3 mm ACC, 0.1 mm FV1).
+- [x] EA Test 8A at 2 m: local inertial against FV1; found θ = 1 creates 6 % water, default set to θ = 0.85.
+- [ ] EA Test 8A at 0.5 m (GPU), for the resolution check.
+- [ ] EA Test 8A against the other packages of the EA report (needs the gov.uk report and data).
+- [ ] EA Test 8B (8A with the sewer network), once drainage is modelled.
+- [ ] Cockermouth (Zenodo 6907286), a real urban flood with observations.
 
 ## 3. Global data pipeline
 

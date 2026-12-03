@@ -1,4 +1,4 @@
-"""urbanflood run <scenario.toml> [--out DIR] [--gpu|--cpu]  ·  urbanflood storm <scenario.toml>"""
+"""urbanflood run <scenario.toml> · urbanflood storm <scenario.toml> · urbanflood bench ea4|ea8a"""
 from __future__ import annotations
 
 import argparse
@@ -67,6 +67,18 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0 if result.ok() else 1
 
 
+def cmd_bench(args: argparse.Namespace) -> int:
+    from .benchmarks import ea4, run_ea8a
+
+    out = Path(args.out or f"benchmarks/{args.case}")
+    if args.case == "ea4":
+        report = ea4.main(out, binary=args.binary, rerun=args.rerun)
+    else:
+        report = run_ea8a.main(out, gpu=args.gpu, fine=not args.coarse_only, binary=args.binary, rerun=args.rerun)
+    print(report.read_text())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="urbanflood", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -81,6 +93,14 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("storm", help="print the scenario's hyetograph")
     s.add_argument("scenario")
     s.set_defaults(func=cmd_storm)
+    b = sub.add_parser("bench", help="run a published benchmark and write its report")
+    b.add_argument("case", choices=["ea4", "ea8a"])
+    b.add_argument("--out", help="default: benchmarks/<case>")
+    b.add_argument("--gpu", action="store_true")
+    b.add_argument("--coarse-only", action="store_true", help="skip the 0.5 m run (1.5 M cells)")
+    b.add_argument("--rerun", action="store_true", help="run again variants already in --out")
+    b.add_argument("--binary")
+    b.set_defaults(func=cmd_bench)
     args = p.parse_args(argv)
     return args.func(args)
 

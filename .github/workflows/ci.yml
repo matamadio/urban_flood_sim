@@ -14,3 +14,4 @@ jobs:
       - run: pip install -e '.[test]'
       - run: python -m pytest -v
       - run: python examples/synthetic-street/make_inputs.py && urbanflood run examples/synthetic-street/scenario.toml --out runs/ci
+      - run: pip install -e '.[bench]' && urbanflood bench ea4 --out runs/ea4 && cat runs/ea4/report.md

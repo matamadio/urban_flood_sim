@@ -1,6 +1,7 @@
 """Read a finished LISFLOOD-FP run: maximum fields, snapshots, the mass balance, and a summary."""
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -79,7 +80,31 @@ class Results:
         t, q = m["Time"], m["Qout"]
         outflow = float(np.sum(q[1:] * np.diff(t)) + q[0] * t[0])
         rain = float(m["Rain-(Inf+Evap)"][-1])
+        # LISFLOOD-FP leaves point sources out of its own Qin column; take their volume from the inputs.
+        inputs = self.folder / "inputs.json"
+        inflow = json.loads(inputs.read_text()).get("inflow_m3", 0.0) if inputs.exists() else 0.0
         stored = float(m["Vol"][-1])
-        residual = rain - stored - outflow
-        return {"rain_m3": rain, "stored_m3": stored, "outflow_m3": outflow, "residual_m3": residual,
-                "residual_share": residual / rain if rain else 0.0}
+        residual = rain + inflow - stored - outflow
+        total = rain + inflow
+        return {"rain_m3": rain, "inflow_m3": inflow, "stored_m3": stored, "outflow_m3": outflow,
+                "residual_m3": residual, "residual_share": residual / total if total else 0.0}
+
+    def gauges(self) -> dict[str, np.ndarray]:
+        """Depth (m) and, when written, speed (m/s) at the gauges: arrays of shape (times, gauges)."""
+        out = {}
+        for key, suffix in (("depth", ".stage"), ("speed", ".velocity")):
+            path = self.out / f"res{suffix}"
+            if not path.exists():
+                continue
+            rows = []
+            started = False
+            for line in path.read_text().splitlines():
+                if line.startswith("Time;"):
+                    started = True
+                    continue
+                if started and line.strip():
+                    rows.append([float(v) if v not in ("-",) else np.nan for v in line.split()])
+            data = np.array(rows)
+            out["time"] = data[:, 0]
+            out[key] = data[:, 1:]
+        return out

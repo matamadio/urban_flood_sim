@@ -39,6 +39,17 @@ def find_binary() -> Path:
 
 
 @dataclass
+class Inflow:
+    """Water entering at a point, e.g. a surcharging culvert: discharge (m3/s) at times (s), linear in between."""
+
+    x: float
+    y: float
+    seconds: list[float]
+    discharge: list[float]
+    name: str = "inflow"
+
+
+@dataclass
 class Setup:
     dem: Grid
     """Ground elevation, without buildings."""
@@ -53,10 +64,18 @@ class Setup:
     save_every: float = 600.0
     free: tuple[str, ...] = SIDES
     """Domain edges where water leaves at normal depth on the local slope; the others are walls."""
+    inflows: list[Inflow] = field(default_factory=list)
+    gauges: list[tuple[float, float]] = field(default_factory=list)
+    """Points where depth and speed are written every `gauge_every` seconds."""
+    gauge_every: float = 60.0
     gpu: bool = False
-    theta: float = 1.0
-    """Weighting of the local inertial scheme (de Almeida et al. 2012); 1 is LISFLOOD-FP's default and keeps
-    still water exactly flat. Lower values add numerical diffusion (see docs/METHOD.md)."""
+    solver: str = "acc"
+    """"acc", the local inertial scheme the tool uses, or "fv1", LISFLOOD-FP's first-order Godunov finite-volume
+    solver of the full shallow water equations, kept as a reference for benchmarks."""
+    theta: float = 0.85
+    """Weighting of the local inertial scheme (de Almeida et al. 2012). LISFLOOD-FP's default, 1, creates water on
+    the EA Test 8A street terrain (6 % of the inflow); 0.7 leaves perched water at pond edges; 0.85 passes both
+    and agrees best with the full shallow water solver (docs/METHOD.md, docs/BENCHMARKS.md)."""
     initial_step: float = 1.0
     extra: dict[str, str] = field(default_factory=dict)
     """Further .par keys, written as given (e.g. {"theta": "0.7", "max_Froude": "1"})."""
@@ -135,6 +154,28 @@ def _write_rain(setup: Setup, path: Path) -> None:
         r[:] = rain.astype("float32")
 
 
+def _bdy(setup: Setup) -> str:
+    """Point inflows as LISFLOOD-FP expects them: per unit width (m2/s), which it multiplies by the cell size."""
+    lines = ["# point inflows, m2/s (discharge / cell size)"]
+    for k, f in enumerate(setup.inflows):
+        if len(f.seconds) != len(f.discharge) or len(f.seconds) < 2 or any(b <= a for a, b in zip(f.seconds, f.seconds[1:])):
+            raise ValueError(f"inflow {f.name}: needs increasing times and one discharge each")
+        lines.append(f"in{k}")
+        lines.append(f"{len(f.seconds)}\tseconds")
+        lines += [f"{q / setup.dem.cell:.8g}\t{t:g}" for t, q in zip(f.seconds, f.discharge)]
+    return "\n".join(lines) + "\n"
+
+
+def inflow_volume(f: Inflow) -> float:
+    """Volume (m3) of a point inflow, its discharge interpolated linearly as LISFLOOD-FP does."""
+    return float(np.trapezoid(f.discharge, f.seconds))
+
+
+def _inside(grid: Grid, x: float, y: float) -> bool:
+    rows, cols = grid.shape
+    return grid.xll <= x < grid.xll + cols * grid.cell and grid.yll <= y < grid.yll + rows * grid.cell
+
+
 def _bci(grid: Grid, free: tuple[str, ...]) -> str:
     rows, cols = grid.shape
     x0, x1 = grid.xll, grid.xll + cols * grid.cell
@@ -166,18 +207,43 @@ def write(setup: Setup, folder: str | Path) -> Path:
         "initial_tstep": f"{setup.initial_step:g}",
         "saveint": f"{setup.save_every:g}",
         "massint": f"{min(setup.save_every, 60.0):g}",
-        "theta": f"{setup.theta:g}",
     }
+    if setup.solver == "acc":
+        par["theta"] = f"{setup.theta:g}"
+    elif setup.solver != "fv1":
+        raise ValueError(f"unknown solver {setup.solver!r}: use acc or fv1")
     if isinstance(setup.manning, Grid):
         raster.write_ascii(setup.manning, folder / "manning.asc", fmt="%.5f")
         par["manningfile"] = "manning.asc"
     else:
         par["fpfric"] = f"{float(setup.manning):g}"
-    if setup.free:
-        (folder / "edges.bci").write_text(_bci(setup.dem, tuple(setup.free)))
+    bci = _bci(setup.dem, tuple(setup.free)) if setup.free else ""
+    for k, f in enumerate(setup.inflows):
+        if not _inside(setup.dem, f.x, f.y):
+            raise ValueError(f"inflow {f.name} at ({f.x}, {f.y}) is outside the grid")
+        bci += f"P\t{f.x:.3f}\t{f.y:.3f}\tQVAR\tin{k}\n"
+    if bci:
+        (folder / "edges.bci").write_text(bci)
         par["bcifile"] = "edges.bci"
+    if setup.inflows:
+        (folder / "inflows.bdy").write_text(_bdy(setup))
+        par["bdyfile"] = "inflows.bdy"
+    if setup.gauges:
+        for x, y in setup.gauges:
+            if not _inside(setup.dem, x, y):
+                raise ValueError(f"gauge ({x}, {y}) is outside the grid")
+        (folder / "gauges.stage").write_text(f"{len(setup.gauges)}\n" + "".join(f"{x:.3f}\t{y:.3f}\n" for x, y in setup.gauges))
+        par["stagefile"] = "gauges.stage"
+        par["massint"] = f"{setup.gauge_every:g}"
     par.update(setup.extra)
-    flags = ["acceleration", "elevoff", "hazard"] + (["cuda"] if setup.gpu else [])
+    flags = [{"acc": "acceleration", "fv1": "fv1"}[setup.solver], "elevoff", "hazard", "voutput"]
+    flags += ["cuda"] if setup.gpu else []
+    (folder / "inputs.json").write_text(json.dumps({
+        "rain_m3": float(effective_rain(setup).sum() / 1000 * setup.dem.cell_area),
+        "inflow_m3": sum(inflow_volume(f) for f in setup.inflows),
+        "solver": setup.solver, "theta": setup.theta if setup.solver == "acc" else None,
+        "cell_m": setup.dem.cell, "cells": int(np.isfinite(solver_dem(setup).values).sum()),
+    }, indent=2) + "\n")
     text = "".join(f"{k}\t{v}\n" for k, v in par.items()) + "".join(f"{f}\n" for f in flags)
     (folder / "run.par").write_text(text)
     return folder / "run.par"

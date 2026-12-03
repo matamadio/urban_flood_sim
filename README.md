@@ -5,8 +5,8 @@ The hydraulics are not ours: every run uses **LISFLOOD-FP**, a peer-reviewed 2D 
 (University of Bristol and contributors, GPL). This project supplies everything around it: scenario files,
 design storms, buildings and runoff losses, run provenance, GIS outputs and checks against exact solutions.
 
-> Status: **0.1, first milestone.** The chain from scenario to GeoTIFF works and is verified on synthetic cases.
-> There is no real-city case, global data pipeline or viewer yet ([roadmap](docs/ROADMAP.md)).
+> Status: **0.2.** The chain from scenario to GeoTIFF works, is verified on exact solutions and is benchmarked on
+> EA Tests 4 and 8A. There is no real-city case, global data pipeline or viewer yet ([roadmap](docs/ROADMAP.md)).
 
 ## Quick start (Linux, NVIDIA GPU optional)
 
@@ -64,16 +64,18 @@ peak = 0.4
 duration_h = 2
 save_every_min = 10
 gpu = false
-# theta = 1.0                # local inertial weighting; see docs/METHOD.md
+# theta = 0.85               # local inertial weighting; see docs/METHOD.md
 # [run.lisflood]             # any further LISFLOOD-FP .par keys
 ```
 
 `urbanflood storm scenario.toml` prints the hyetograph.
 
-## Method and verification
+## Method, verification and benchmarks
 
-See [docs/METHOD.md](docs/METHOD.md): the model, how buildings and losses enter it, and the verification
-results with their numbers, including what failed.
+- [docs/METHOD.md](docs/METHOD.md): the model, how buildings and losses enter it, and the verification against
+  exact solutions, with numbers, including what failed.
+- [docs/BENCHMARKS.md](docs/BENCHMARKS.md): Environment Agency Tests 4 and 8A (`urbanflood bench ea4`,
+  `urbanflood bench ea8a [--gpu]`).
 
 ## Licences
 

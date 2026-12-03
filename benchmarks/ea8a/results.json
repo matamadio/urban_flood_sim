@@ -1,0 +1,261 @@
+{
+  "case": "EA Test 8A",
+  "inputs": "Zenodo 10.5281/zenodo.6907286, 4-Glasgow.zip (CC-BY-4.0)",
+  "date": "2026-12-03",
+  "engine": {
+    "engine": "LISFLOOD-FP",
+    "version": "8.3",
+    "zenodo_record": 13121119,
+    "md5": "abaa2e41b58f6c7df4443274bf130d4a",
+    "build": "cpu",
+    "precision": "single",
+    "sha256": "a74ab84f3d78b8645f374951e8faf8b0df66af871d49772c5d59eb499f648b6c"
+  },
+  "runs": {
+    "acc-2m": {
+      "ok": true,
+      "wall_seconds": 60.8,
+      "label": "local inertial \u03b8 0.85, 2 m (the tool's default)",
+      "cells": 95719,
+      "cell_m": 2.0,
+      "gpu": false,
+      "solver": "acc"
+    },
+    "fv1-2m": {
+      "ok": true,
+      "wall_seconds": 103.5,
+      "label": "FV1 full shallow water, 2 m (reference)",
+      "cells": 95719,
+      "cell_m": 2.0,
+      "gpu": false,
+      "solver": "fv1"
+    },
+    "acc-2m-theta1": {
+      "ok": true,
+      "wall_seconds": 58.9,
+      "label": "local inertial \u03b8 1 (LISFLOOD-FP default), 2 m",
+      "cells": 95719,
+      "cell_m": 2.0,
+      "gpu": false,
+      "solver": "acc"
+    }
+  },
+  "comparisons": {
+    "acc-2m vs fv1-2m": {
+      "gauges": [
+        {
+          "gauge": 1,
+          "peak_depth_m": 0.5609989612280006,
+          "peak_depth_ref_m": 0.5599,
+          "peak_depth_diff_m": 0.0010989612280006833,
+          "peak_time_diff_min": -2.000283333333338,
+          "depth_rmse_m": 0.008125472403018686,
+          "peak_speed_ms": 0.1801,
+          "peak_speed_ref_ms": 0.2365,
+          "peak_speed_diff_ms": -0.05639999999999998
+        },
+        {
+          "gauge": 2,
+          "peak_depth_m": 0.2082,
+          "peak_depth_ref_m": 0.2539,
+          "peak_depth_diff_m": -0.04570000000000002,
+          "peak_time_diff_min": -0.5034666666666681,
+          "depth_rmse_m": 0.012832181077482956,
+          "peak_speed_ms": 1.006,
+          "peak_speed_ref_ms": 0.8998,
+          "peak_speed_diff_ms": 0.10619999999999996
+        },
+        {
+          "gauge": 3,
+          "peak_depth_m": 0.7102,
+          "peak_depth_ref_m": 0.71,
+          "peak_depth_diff_m": 0.000200000000000089,
+          "peak_time_diff_min": -3.9994333333332786,
+          "depth_rmse_m": 0.006141572008649139,
+          "peak_speed_ms": 0.2509,
+          "peak_speed_ref_ms": 0.2698,
+          "peak_speed_diff_ms": -0.018899999999999972
+        },
+        {
+          "gauge": 4,
+          "peak_depth_m": 0.17589707046714173,
+          "peak_depth_ref_m": 0.1766,
+          "peak_depth_diff_m": -0.0007029295328582763,
+          "peak_time_diff_min": -1.4954666666666603,
+          "depth_rmse_m": 0.009796704368212058,
+          "peak_speed_ms": 0.6643,
+          "peak_speed_ref_ms": 0.6097,
+          "peak_speed_diff_ms": 0.05459999999999998
+        },
+        {
+          "gauge": 5,
+          "peak_depth_m": 0.2751,
+          "peak_depth_ref_m": 0.2749,
+          "peak_depth_diff_m": 0.00020000000000003348,
+          "peak_time_diff_min": -4.500049999999949,
+          "depth_rmse_m": 0.0034034119728689194,
+          "peak_speed_ms": 0.3898,
+          "peak_speed_ref_ms": 0.3486,
+          "peak_speed_diff_ms": 0.04119999999999996
+        },
+        {
+          "gauge": 6,
+          "peak_depth_m": 0.06259748655869644,
+          "peak_depth_ref_m": 0.0535,
+          "peak_depth_diff_m": 0.009097486558696445,
+          "peak_time_diff_min": -2.496666666666662,
+          "depth_rmse_m": 0.0035101738675265416,
+          "peak_speed_ms": 1.205,
+          "peak_speed_ref_ms": 0.8994,
+          "peak_speed_diff_ms": 0.3056000000000001
+        },
+        {
+          "gauge": 7,
+          "peak_depth_m": 0.26909060860265366,
+          "peak_depth_ref_m": 0.2551,
+          "peak_depth_diff_m": 0.013990608602653665,
+          "peak_time_diff_min": -1.5020333333333307,
+          "depth_rmse_m": 0.007079519186126771,
+          "peak_speed_ms": 1.3885,
+          "peak_speed_ref_ms": 1.3744,
+          "peak_speed_diff_ms": 0.014100000000000001
+        },
+        {
+          "gauge": 8,
+          "peak_depth_m": 0.0963843916755603,
+          "peak_depth_ref_m": 0.099,
+          "peak_depth_diff_m": -0.0026156083244397027,
+          "peak_time_diff_min": -2.499266666666669,
+          "depth_rmse_m": 0.0047689132483046065,
+          "peak_speed_ms": 0.8985,
+          "peak_speed_ref_ms": 0.9866,
+          "peak_speed_diff_ms": -0.08810000000000007
+        },
+        {
+          "gauge": 9,
+          "peak_depth_m": 0.16959905780153692,
+          "peak_depth_ref_m": 0.1847,
+          "peak_depth_diff_m": -0.015100942198463085,
+          "peak_time_diff_min": -2.0028666666666672,
+          "depth_rmse_m": 0.00748917457521468,
+          "peak_speed_ms": 1.1809,
+          "peak_speed_ref_ms": 0.7713,
+          "peak_speed_diff_ms": 0.4096000000000001
+        }
+      ],
+      "max_depth_map": {
+        "max_depth_rmse_m": 0.012519197598268073,
+        "csi_over_0.1m": 0.9216923628540695,
+        "area_ratio": 0.9794652090412174
+      }
+    },
+    "acc-2m-theta1 vs fv1-2m": {
+      "gauges": [
+        {
+          "gauge": 1,
+          "peak_depth_m": 0.5529953660797035,
+          "peak_depth_ref_m": 0.5599,
+          "peak_depth_diff_m": -0.006904633920296499,
+          "peak_time_diff_min": -2.503033333333337,
+          "depth_rmse_m": 0.010129712912672536,
+          "peak_speed_ms": 0.1883,
+          "peak_speed_ref_ms": 0.2365,
+          "peak_speed_diff_ms": -0.04819999999999999
+        },
+        {
+          "gauge": 2,
+          "peak_depth_m": 0.2045,
+          "peak_depth_ref_m": 0.2539,
+          "peak_depth_diff_m": -0.04940000000000003,
+          "peak_time_diff_min": -1.0020666666666709,
+          "depth_rmse_m": 0.014334684945841657,
+          "peak_speed_ms": 1.1254,
+          "peak_speed_ref_ms": 0.8998,
+          "peak_speed_diff_ms": 0.2255999999999999
+        },
+        {
+          "gauge": 3,
+          "peak_depth_m": 0.7441569353280244,
+          "peak_depth_ref_m": 0.71,
+          "peak_depth_diff_m": 0.03415693532802444,
+          "peak_time_diff_min": -126.00179999999997,
+          "depth_rmse_m": 0.03273455847578562,
+          "peak_speed_ms": 0.2524,
+          "peak_speed_ref_ms": 0.2698,
+          "peak_speed_diff_ms": -0.01739999999999997
+        },
+        {
+          "gauge": 4,
+          "peak_depth_m": 0.19450052104208418,
+          "peak_depth_ref_m": 0.1766,
+          "peak_depth_diff_m": 0.017900521042084172,
+          "peak_time_diff_min": -6.996416666666664,
+          "depth_rmse_m": 0.016509066077204943,
+          "peak_speed_ms": 0.9998,
+          "peak_speed_ref_ms": 0.6097,
+          "peak_speed_diff_ms": 0.3901
+        },
+        {
+          "gauge": 5,
+          "peak_depth_m": 0.3064981211273236,
+          "peak_depth_ref_m": 0.2749,
+          "peak_depth_diff_m": 0.03159812112732363,
+          "peak_time_diff_min": 2.998216666666667,
+          "depth_rmse_m": 0.029787977395884912,
+          "peak_speed_ms": 0.3352,
+          "peak_speed_ref_ms": 0.3486,
+          "peak_speed_diff_ms": -0.013400000000000023
+        },
+        {
+          "gauge": 6,
+          "peak_depth_m": 0.0898892311293937,
+          "peak_depth_ref_m": 0.0535,
+          "peak_depth_diff_m": 0.036389231129393705,
+          "peak_time_diff_min": -9.497616666666666,
+          "depth_rmse_m": 0.005753289945835109,
+          "peak_speed_ms": 1.497,
+          "peak_speed_ref_ms": 0.8994,
+          "peak_speed_diff_ms": 0.5976000000000001
+        },
+        {
+          "gauge": 7,
+          "peak_depth_m": 0.2616988059504568,
+          "peak_depth_ref_m": 0.2551,
+          "peak_depth_diff_m": 0.00659880595045681,
+          "peak_time_diff_min": -0.4996833333333294,
+          "depth_rmse_m": 0.00764799539135971,
+          "peak_speed_ms": 1.4009,
+          "peak_speed_ref_ms": 1.3744,
+          "peak_speed_diff_ms": 0.026499999999999968
+        },
+        {
+          "gauge": 8,
+          "peak_depth_m": 0.12756476564303823,
+          "peak_depth_ref_m": 0.099,
+          "peak_depth_diff_m": 0.028564765643038226,
+          "peak_time_diff_min": -4.999183333333334,
+          "depth_rmse_m": 0.007547341696253564,
+          "peak_speed_ms": 1.1847,
+          "peak_speed_ref_ms": 0.9866,
+          "peak_speed_diff_ms": 0.19810000000000005
+        },
+        {
+          "gauge": 9,
+          "peak_depth_m": 0.22971462215918456,
+          "peak_depth_ref_m": 0.1847,
+          "peak_depth_diff_m": 0.04501462215918456,
+          "peak_time_diff_min": -8.001666666666665,
+          "depth_rmse_m": 0.013074164824155804,
+          "peak_speed_ms": 1.5409,
+          "peak_speed_ref_ms": 0.7713,
+          "peak_speed_diff_ms": 0.7696
+        }
+      ],
+      "max_depth_map": {
+        "max_depth_rmse_m": 0.04016271430647447,
+        "csi_over_0.1m": 0.8481510621557828,
+        "area_ratio": 1.0821391638351308
+      }
+    }
+  }
+}

@@ -55,14 +55,15 @@ LISFLOOD-FP writes depths in ASCII to 1 mm, which bounds the precision of every 
 ## Verification
 
 `python -m pytest verification` runs each case on the real binary through the same writer the tool uses. The
-numbers below are from the CPU build (8.3, single precision, 3 December 2026).
+numbers below are from the CPU build (8.3, single precision, 3 December 2026), with the default θ = 0.85. The
+published benchmarks are in [BENCHMARKS.md](BENCHMARKS.md).
 
 | Case | Reference | Result |
 |---|---|---|
 | Closed basin, Chicago storm 62 mm, runoff 1.0 on half and 0.3 on the other half | stored = Σ rain × share × area | error 3.6·10⁻⁵ |
 | Basin after rain, 6 h | still water is flat | surface within 0.97 mm (the 1 mm output resolution) |
-| Plane 200 m, slope 0.01, n = 0.03, 100 mm/h | kinematic-wave equilibrium: Q = i·A; h(x) = (i x n / √S)^0.6 | Q within 1 %; h within 0.4–6 % at 50–190 m (4 % at 25 m) |
-| Street grid with building blocks, Chicago 62 mm, two free edges | rain = stored + outflow | residual 0.04 % |
+| Plane 200 m, slope 0.01, n = 0.03, 100 mm/h | kinematic-wave equilibrium: Q = i·A; h(x) = (i x n / √S)^0.6 | Q within 0.1 %; h within 0.4–6 % at 50–190 m (4 % at 25 m) |
+| Street grid with building blocks, Chicago 62 mm, two free edges | rain = stored + outflow | residual 0.05 % |
 
 ### Buildings: holes, not blocks
 
@@ -74,10 +75,22 @@ The same street grid was run with each building method. Each run used 62 mm of r
 | Raised 10 m blocks | 0.7 | 0.17 % | 2.7 m |
 | **No-data cells, roofs drained** | 1.0 | **0.01 %** | 1.41 m; the underpass is 1.5 m deep |
 
-θ = 0.7 brings the balance back with raised blocks, but it has its own fault. In a basin after rain, about 2 %
-of the wet cells, on a 5 % slope at the pond's edge, stayed perched 10–12 cm above the still surface after
-12 h. With θ = 1 the surface is flat. The tool therefore uses holes and θ = 1, and flags any run whose balance is
-off by more than 1 %.
+The tool therefore uses holes, not blocks, and flags any run whose balance is off by more than 1 %.
+
+### The weighting θ
+
+θ blends each face's discharge with its neighbours' (de Almeida et al. 2012); below 1 it damps the oscillations
+of the scheme. Three values were tried on three cases:
+
+| θ | EA Test 8A water balance | Still water in the basin | EA 8A vs FV1: mean peak depth diff, CSI of area > 0.1 m |
+|---|---|---|---|
+| 1 (LISFLOOD-FP default) | **−6.2 %** (creates water; −0.97 % without the point inflow) | flat to 1 mm | 2.9 cm, 0.85 |
+| **0.85 (the tool's default)** | **−0.013 %** | **flat to 1 mm** | **1.0 cm, 0.92** |
+| 0.7 | −0.005 % | about 2 % of wet cells perched 10–12 cm above the pond, still there after 12 h | 1.3 cm, 0.92 |
+
+θ = 1 also oscillates at several EA 8A output points (see the plot in BENCHMARKS.md). θ = 0.85 is the only one of
+the three that passes every check, so it is the default. It is a setting of the scheme, chosen on these cases;
+each run records it, and every run's water balance is checked.
 
 The flooded area over 10 cm changed nine-fold between the first and last rows. Building treatment is not a
 detail, and recent work says the same:
@@ -88,8 +101,8 @@ detail, and recent work says the same:
 
 - **FV1 solver:** on the street grid it diverged under both building methods (depths over 60 m), while it passed
   the still-water case. The cause is not known yet; the free edges are a suspect. FV1 is not used until it is.
-- **Pending checks:** the CUDA build, the Environment Agency benchmark tests and a real event. See
-  [ROADMAP](ROADMAP.md).
+- **Pending checks:** the CUDA build, the 0.5 m EA 8A run, a comparison with the other packages of the EA
+  report, and a real event. See [ROADMAP](ROADMAP.md).
 
 ## Limits now
 

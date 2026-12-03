@@ -90,6 +90,6 @@ class Scenario:
             save_every=float(run.get("save_every_min", 10)) * 60.0,
             free=free,
             gpu=bool(run.get("gpu", False)) if gpu is None else gpu,
-            theta=float(run.get("theta", 1.0)),
+            theta=float(run.get("theta", 0.85)),
             extra={str(k): str(v) for k, v in run.get("lisflood", {}).items()},
         )
