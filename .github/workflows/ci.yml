@@ -1,0 +1,16 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++ unzip libnetcdf-dev libnuma-dev
+      - uses: actions/cache@v4
+        with: { path: engine/.build/LISFLOOD-FP-8.3.zip, key: lisflood-8.3 }
+      - run: GPU=none engine/build-lisflood.sh
+      - run: pip install -e '.[test]'
+      - run: python -m pytest -v
+      - run: python examples/synthetic-street/make_inputs.py && urbanflood run examples/synthetic-street/scenario.toml --out runs/ci

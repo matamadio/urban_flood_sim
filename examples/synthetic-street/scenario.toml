@@ -1,0 +1,28 @@
+# Synthetic street grid under a 1-hour Chicago design storm. Run:
+#   python examples/synthetic-street/make_inputs.py
+#   urbanflood run examples/synthetic-street/scenario.toml
+name = "synthetic-street"
+
+[domain]
+dem = "dem.tif"                 # ground elevation (bare earth), projected CRS in metres
+buildings = "buildings.tif"     # nonzero where a building stands: walls to the water; roofs drain to the street
+free_edges = ["E", "S"]         # water leaves on the low edges; the others are walls
+
+[surface]
+manning = 0.02                  # paved streets; a raster path works too
+runoff = "runoff.tif"           # share of rain that runs off, per cell
+
+[storm]
+type = "chicago"                # block | chicago | table
+idf = { a = 1500.0, b = 10.0, c = 0.75 }   # i = a / (t + b)^c, mm/h with t in minutes (illustrative values)
+duration_min = 60
+step_min = 5
+peak = 0.4
+
+[run]
+duration_h = 2
+save_every_min = 10
+gpu = false                     # true for the CUDA build
+
+# Further LISFLOOD-FP keys, written to the .par file as given
+[run.lisflood]

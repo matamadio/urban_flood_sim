@@ -1,0 +1,89 @@
+"""urbanflood run <scenario.toml> [--out DIR] [--gpu|--cpu]  ·  urbanflood storm <scenario.toml>"""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import shutil
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import __version__, lisflood
+from .results import Results
+from .scenario import Scenario
+
+
+def cmd_storm(args: argparse.Namespace) -> int:
+    h = Scenario.load(args.scenario).hyetograph()
+    print(f"# {h.total:.2f} mm in {h.duration / 60:g} min, peak {h.peak_intensity:.1f} mm/h")
+    print("start_min\tdepth_mm\tintensity_mm_h")
+    for k, d in enumerate(h.depths):
+        print(f"{k * h.step / 60:g}\t{d:.3f}\t{d * 3600 / h.step:.2f}")
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    sc = Scenario.load(args.scenario)
+    gpu = True if args.gpu else False if args.cpu else None
+    setup = sc.setup(gpu)
+    out = Path(args.out or Path("runs") / f"{sc.name}-{datetime.now():%Y%m%d-%H%M%S}")
+    if out.exists() and any(out.iterdir()):
+        print(f"{out} is not empty", file=sys.stderr)
+        return 2
+    engine = out / "engine"
+    par = lisflood.write(setup, engine)
+    shutil.copy(sc.path, out / "scenario.toml")
+    started = datetime.now(timezone.utc)
+    print(f"Running {sc.name}: {setup.dem.shape[1]} x {setup.dem.shape[0]} cells of {setup.dem.cell:g} m, "
+          f"{setup.rain.total:.1f} mm storm, {'GPU' if setup.gpu else 'CPU'}")
+    result = lisflood.run(par, args.binary)
+    manifest = {
+        "scenario": sc.name,
+        "urbanflood": __version__,
+        "engine": lisflood.engine_info(args.binary),
+        "solver": {"scheme": "local inertial (acceleration)", "theta": setup.theta},
+        "inputs_sha256": sc.checksums(),
+        "storm": {"total_mm": setup.rain.total, "peak_mm_h": setup.rain.peak_intensity,
+                  "duration_min": setup.rain.duration / 60},
+        "effective_rain_m3": float(lisflood.effective_rain(setup).sum() / 1000 * setup.dem.cell_area),
+        "started_utc": started.isoformat(timespec="seconds"),
+        "wall_seconds": round(result.seconds, 2),
+        "returncode": result.returncode,
+        "host": platform.node(),
+    }
+    if result.ok():
+        res = Results(engine, setup.dem.crs)
+        manifest["outputs"] = [p.name for p in res.export(out / "results")]
+        manifest["summary"] = res.summary()
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print(json.dumps(manifest.get("summary", {}), indent=2))
+    share = manifest.get("summary", {}).get("water_balance", {}).get("residual_share", 0.0)
+    if abs(share) > 0.01:
+        print(f"WARNING: the water balance is off by {share:.1%}; do not use these results", file=sys.stderr)
+    print(f"{'Done' if result.ok() else 'FAILED'} in {result.seconds:.1f} s -> {out}")
+    if not result.ok():
+        print(result.log[-3000:], file=sys.stderr)
+    return 0 if result.ok() else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="urbanflood", description=__doc__)
+    sub = p.add_subparsers(dest="command", required=True)
+    r = sub.add_parser("run", help="run a scenario and export GeoTIFFs, summary and manifest")
+    r.add_argument("scenario")
+    r.add_argument("--out")
+    r.add_argument("--binary", help="LISFLOOD-FP executable (default: engine/bin/lisflood or $LISFLOOD_BIN)")
+    g = r.add_mutually_exclusive_group()
+    g.add_argument("--gpu", action="store_true", help="use the CUDA solver whatever the scenario says")
+    g.add_argument("--cpu", action="store_true", help="use the CPU solver whatever the scenario says")
+    r.set_defaults(func=cmd_run)
+    s = sub.add_parser("storm", help="print the scenario's hyetograph")
+    s.add_argument("scenario")
+    s.set_defaults(func=cmd_storm)
+    args = p.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,48 @@
+# Roadmap
+
+Scope is urban pluvial flooding first, run on a local GPU, with the 3D viewer last.
+
+## 1. Engine and verification (this milestone, in progress)
+
+- [x] Pinned LISFLOOD-FP 8.3 download and build (CPU here; CUDA by the same script, still to be tested on a GPU).
+- [x] Scenario file, design storms (block, Chicago, table), runoff shares, buildings as walls with drained roofs.
+- [x] GeoTIFF outputs, manifest with checksums and water balance.
+- [x] Analytic verification: conservation, still water, kinematic plane, street grid balance.
+- [ ] Run the verification and `tests/quick_test.sh` of LISFLOOD-FP on the CUDA build (local GPU).
+- [ ] Find out why FV1 diverges on the street grid.
+
+## 2. Benchmarks
+
+- [ ] Environment Agency 2D benchmark tests (Néelz & Pender 2013), urban **test 8A** (rain and inflow on a
+  Glasgow district). Score depth and speed at its gauges against the published packages.
+- [ ] LISFLOOD-FP's own cases: EA test 5 and Carlisle ship with 8.3. 8.3's `paper/cases/ea_test4/get_data.sh`
+  downloads EA test 4 and its reference. Zenodo 6907286 holds Sharifian et al.'s Glasgow and Cockermouth results.
+- [ ] Publish the scores in METHOD.md and run them in CI (CPU, small cases) and on the GPU (all).
+
+## 3. Global data pipeline
+
+Data tiers, recorded in every manifest:
+
+- **Tier A, street level:** LiDAR DTM ≤ 2 m, official footprints, sewer capacity.
+- **Tier B, screening:**
+  - *terrain:* Copernicus GLO-30 (free; FABDEM if non-commercial);
+  - *buildings:* Overture, OSM, Google or Microsoft footprints, with heights from 3D-GloBFP or GlobalBuildingAtlas;
+  - *land cover:* ESA WorldCover, setting runoff and Manning per class;
+  - *rainfall:* GSDR-IDF or PXR.
+
+Steps:
+- [ ] Area of interest → UTM zone → fetchers per source with caching and licence records → aligned rasters.
+- [ ] Loss models beyond a share: SCS-CN, Green–Ampt per soil class.
+- [ ] A Tier A pilot city with a recorded event. Valencia, October 2024, has Copernicus EMS flood extents, but it
+  was mostly fluvial. Look for a pluvial event with observations.
+
+## 4. Physics
+
+- [ ] Sewer capacity: a uniform drainage rate as a first step, then SWMM coupling (as in Itzï or Inunda).
+- [ ] FD2320 hazard from depth and speed at the same instant.
+- [ ] Ensembles: Manning, runoff and storm uncertainty, with result bands.
+
+## 5. Viewer
+
+- [ ] A 3D web viewer of the results (CesiumJS / 3D Tiles, or the isometric-cities renderer generalised), with
+  a time slider, depth probe, legends and scenario comparison.
