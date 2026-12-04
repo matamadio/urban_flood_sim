@@ -19,3 +19,33 @@ def test_docker_without_gpu_and_plain_binary(monkeypatch, tmp_path):
     assert "--gpus" not in lisflood.command(["-v", "x.par"], tmp_path, "docker:img")
     assert lisflood.command(["-v", "x.par"], tmp_path, Path("/opt/lisflood")) == [str(Path("/opt/lisflood")), "-v",
                                                                                    "x.par"]
+
+
+def _mass(folder: Path, rain_col: float, qout: float, stored: float, inputs_rain: float) -> None:
+    import json
+
+    out = folder / "out"
+    out.mkdir(parents=True)
+    head = "Time Tstep MinTstep NumTsteps Area Vol Qin Hds Qout Qerror Verror Rain-(Inf+Evap)\n"
+    rows = [f"60 1 1 60 0 {stored / 2} 0 0 {qout} 0 0 {rain_col / 2}",
+            f"120 1 1 120 0 {stored} 0 0 {qout} 0 0 {rain_col}"]
+    (out / "res.mass").write_text(head + "\n".join(rows) + "\n")
+    (folder / "inputs.json").write_text(json.dumps({"rain_m3": inputs_rain, "inflow_m3": 0}))
+
+
+def test_balance_cpu_and_gpu_mass_files(tmp_path):
+    from urbanflood.results import Results, balance_verdict
+
+    _mass(tmp_path / "cpu", rain_col=100.0, qout=0.1, stored=88.0, inputs_rain=100.0)   # 12 m3 out over 120 s
+    b = Results(tmp_path / "cpu").balance()
+    assert b["complete"] and abs(b["residual_share"]) < 1e-9 and balance_verdict(b)[0]
+
+    _mass(tmp_path / "gpu", rain_col=0.0, qout=0.0, stored=88.0, inputs_rain=100.0)     # GPU: no rain, no Qout
+    b = Results(tmp_path / "gpu").balance()
+    assert not b["complete"] and b["residual_share"] is None and b["rain_m3"] == 100.0
+    ok, why = balance_verdict(b)
+    assert ok and "not checked" in why
+
+    _mass(tmp_path / "bad", rain_col=0.0, qout=0.0, stored=106.0, inputs_rain=100.0)    # water created
+    ok, why = balance_verdict(Results(tmp_path / "bad").balance())
+    assert not ok and "6.0% more water" in why

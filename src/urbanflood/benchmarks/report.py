@@ -72,7 +72,7 @@ def plot_gauges(series: dict[str, dict], labels: dict[str, str], path: Path, tit
 
 def table(rows: list[dict], columns: list[tuple[str, str, str]]) -> str:
     head = "| " + " | ".join(c[1] for c in columns) + " |\n|" + "---|" * len(columns) + "\n"
-    body = "".join("| " + " | ".join(format(r[c[0]], c[2]) if isinstance(r.get(c[0]), (int, float)) else str(r.get(c[0], "–"))
+    body = "".join("| " + " | ".join(format(r[c[0]], c[2]) if isinstance(r.get(c[0]), (int, float)) else ("–" if r.get(c[0]) is None else str(r[c[0]]))
                                      for c in columns) + " |\n" for r in rows)
     return head + body
 
@@ -86,5 +86,5 @@ def balance_rows(out: Path, infos: dict[str, dict]) -> list[dict]:
         b = Results(out / name).balance()
         rows.append({"variant": info["label"], "cells": info["cells"], "wall_s": info["wall_seconds"],
                      "in_m3": b["rain_m3"] + b["inflow_m3"], "stored_m3": b["stored_m3"],
-                     "residual_pct": 100 * b["residual_share"]})
+                     "residual_pct": None if b["residual_share"] is None else 100 * b["residual_share"]})
     return rows

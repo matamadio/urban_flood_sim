@@ -75,19 +75,37 @@ class Results:
 
     def balance(self) -> dict:
         """Rain in = water stored + water out, from the .mass file. Outflow is integrated from the rates sampled
-        every `massint` seconds, so the residual includes that sampling as well as any solver mass error."""
+        every `massint` seconds, so the residual includes that sampling as well as any solver mass error.
+
+        LISFLOOD-FP 8.3's GPU solver leaves the rain and outflow columns at zero. Then the rain is taken from the
+        inputs, outflow and residual are None ("complete": False), and only `excess_share` can be checked: water
+        stored beyond what fell, as a share of it (above 0 means the solver created water)."""
         m = self.mass()
         t, q = m["Time"], m["Qout"]
-        outflow = float(np.sum(q[1:] * np.diff(t)) + q[0] * t[0])
-        rain = float(m["Rain-(Inf+Evap)"][-1])
+        info = self.folder / "inputs.json"
+        inputs = json.loads(info.read_text()) if info.exists() else {}
         # LISFLOOD-FP leaves point sources out of its own Qin column; take their volume from the inputs.
-        inputs = self.folder / "inputs.json"
-        inflow = json.loads(inputs.read_text()).get("inflow_m3", 0.0) if inputs.exists() else 0.0
+        inflow = inputs.get("inflow_m3", 0.0)
         stored = float(m["Vol"][-1])
-        residual = rain + inflow - stored - outflow
+        rain = float(m["Rain-(Inf+Evap)"][-1])
+        complete = not (rain == 0 and not q.any() and inputs.get("rain_m3", 0) > 0)
+        if not complete:
+            rain = float(inputs["rain_m3"])
         total = rain + inflow
-        return {"rain_m3": rain, "inflow_m3": inflow, "stored_m3": stored, "outflow_m3": outflow,
-                "residual_m3": residual, "residual_share": residual / total if total else 0.0}
+        out = {"rain_m3": rain, "inflow_m3": inflow, "stored_m3": stored, "complete": complete,
+               "excess_share": (stored - total) / total if total else 0.0}
+        if complete:
+            outflow = float(np.sum(q[1:] * np.diff(t)) + q[0] * t[0])
+            residual = total - stored - outflow
+            out.update(outflow_m3=outflow, residual_m3=residual, residual_share=residual / total if total else 0.0)
+        else:
+            out.update(outflow_m3=None, residual_m3=None, residual_share=None,
+                       note="the GPU solver does not report rain or outflow; only water creation is checked")
+        return out
+
+    def usable(self, tolerance: float = 0.01) -> tuple[bool, str]:
+        """Whether the run's water balance is good enough to use its results, and why not."""
+        return balance_verdict(self.balance(), tolerance)
 
     def gauges(self) -> dict[str, np.ndarray]:
         """Depth (m) and, when written, speed (m/s) at the gauges: arrays of shape (times, gauges)."""
@@ -108,3 +126,14 @@ class Results:
             out["time"] = data[:, 0]
             out[key] = data[:, 1:]
         return out
+
+
+def balance_verdict(b: dict, tolerance: float = 0.01) -> tuple[bool, str]:
+    """(usable, message) for a water balance from Results.balance()."""
+    if b.get("residual_share") is not None:
+        if abs(b["residual_share"]) > tolerance:
+            return False, f"the water balance is off by {b['residual_share']:.1%}"
+        return True, f"water balance closes within {abs(b['residual_share']):.2%}"
+    if b["excess_share"] > tolerance:
+        return False, f"the solver stored {b['excess_share']:.1%} more water than fell"
+    return True, "no water created (outflow not reported by the GPU solver, so the full balance is not checked)"

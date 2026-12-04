@@ -41,11 +41,14 @@ Each run mounts its `engine/` folder as `/work` in a throw-away container (`dock
 `LISFLOOD_DOCKER_GPUS=""` runs without a GPU (CPU solvers only). The run manifest records the image id.
 The build stage takes about 9 GB and can be removed afterwards with `docker builder prune`.
 
-Tested on Windows 11, Docker Desktop 26.1.1, RTX 3060: the image builds (283 MB) and the analytic verification
-passes on the CPU solvers. CUDA does not start in any container there (`cuInit`: named symbol not found, code
-500; `nvidia-smi` works). NVIDIA drivers from 555 on need `libnvdxgdmal.so.1` mapped into containers, which Docker
-Desktop does only from 4.31.1 (nvidia-container-toolkit issue 520); that machine has driver 610.88 and an older
-Docker Desktop (engine 26.1.1). Updating WSL alone (to 3.0.5) did not help. The GPU solver is still untested.
+Tested on Windows 11, Docker Desktop 4.101.0, NVIDIA driver 610.88, RTX 3060: the image builds (283 MB), the
+analytic verification passes on the CPU solvers, and the GPU solver runs. On the Glasgow case (`urbanflood prepare`
+on the EA 8A box, 100-year BURGER hour, 111,418 cells of 2 m) GPU and CPU maximum depths differ by 2 mm at most
+(RMSE 0.1 mm), with the same flooded cells.
+- Docker Desktop must be 4.31.1 or later with NVIDIA drivers from 555: older versions do not map
+  `libnvdxgdmal.so.1` and every CUDA call fails with *named symbol not found* (code 500).
+- The GPU solver leaves the rain and outflow columns of `res.mass` at zero, so `Results.balance()` takes the rain
+  from the inputs and checks only that no water was created (`complete: false`).
 
 Zenodo refused the source download from inside the container (403). Put `LISFLOOD-FP-8.3.zip` in `engine/`
 first (download it on the host); the Dockerfile uses it, and the script checks its MD5 either way.

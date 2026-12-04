@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import __version__, lisflood
-from .results import Results
+from .results import Results, balance_verdict
 from .scenario import Scenario
 
 
@@ -70,9 +70,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 2
     manifest, result = run_scenario(sc, out, gpu, args.binary)
     print(json.dumps(manifest.get("summary", {}), indent=2))
-    share = manifest.get("summary", {}).get("water_balance", {}).get("residual_share", 0.0)
-    if abs(share) > 0.01:
-        print(f"WARNING: the water balance is off by {share:.1%}; do not use these results", file=sys.stderr)
+    if "summary" in manifest:
+        ok, why = balance_verdict(manifest["summary"]["water_balance"])
+        print(f"Water balance: {why}" if ok else f"WARNING: {why}; do not use these results", file=sys.stderr)
     print(f"{'Done' if result.ok() else 'FAILED'} in {result.seconds:.1f} s -> {out}")
     if not result.ok():
         print(result.log[-3000:], file=sys.stderr)
