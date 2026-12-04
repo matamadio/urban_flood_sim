@@ -57,6 +57,14 @@ Reading the results:
   and its participant results are on gov.uk, which this project's build environment cannot reach yet. The
   0.5 m run (1.5 M cells, the resolution check) is left for the GPU: `urbanflood bench ea8a --gpu`.
 
+## Tier B inputs against LiDAR (EA 8A area)
+
+`urbanflood bench tierb` replaces 8A's LiDAR DTM with the global pipeline's terrain (Copernicus GLO-30,
+ground-filtered) and adds Overture buildings. Overture buildings move the flooded area little (CSI 0.74, area
+ratio 0.99); GLO-30 terrain does not reproduce the street-scale result (CSI 0.17-0.20, elevation spread 1.2 m).
+Details and the reading of it: [PIPELINE.md](PIPELINE.md#validation-tier-b-against-lidar-on-ea-test-8a);
+report: [benchmarks/tierb/report.md](../benchmarks/tierb/report.md).
+
 ## Inputs and licences
 
 - **EA Test 4:** Zenodo [10.5281/zenodo.4661888](https://doi.org/10.5281/zenodo.4661888), `ea4.zip`, CC-BY-4.0

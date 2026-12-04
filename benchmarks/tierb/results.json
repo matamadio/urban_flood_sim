@@ -1,0 +1,534 @@
+{
+  "case": "Tier B inputs on EA Test 8A",
+  "date": "2026-12-04",
+  "engine": {
+    "engine": "LISFLOOD-FP",
+    "version": "8.3",
+    "zenodo_record": 13121119,
+    "md5": "abaa2e41b58f6c7df4443274bf130d4a",
+    "build": "cpu",
+    "precision": "single",
+    "sha256": "a74ab84f3d78b8645f374951e8faf8b0df66af871d49772c5d59eb499f648b6c"
+  },
+  "inputs": {
+    "terrain": {
+      "source": "Copernicus DEM GLO-30 (DSM)",
+      "licence": "Free licence (Copernicus DEM); \u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+      "tiles": [
+        "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N55_00_W005_00_DEM/Copernicus_DSM_COG_10_N55_00_W005_00_DEM.tif"
+      ],
+      "vertical_datum": "EGM2008 geoid",
+      "native_pixel_m": 28.4,
+      "ground_filter": {
+        "method": "morphological opening (Zhang et al. 2003) where WorldCover is built-up or trees",
+        "window_m": 142,
+        "window_px": 5,
+        "filtered_share": 0.84,
+        "worldcover_tiles": [
+          "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N54W006_Map.tif"
+        ]
+      }
+    },
+    "buildings": {
+      "source": "Overture Maps Foundation, buildings theme",
+      "release": "2026-11-18.0",
+      "count": 204,
+      "by_source": {
+        "OpenStreetMap": 182,
+        "Microsoft ML Buildings": 22
+      },
+      "with_height": 198,
+      "covered_share": 0.1022
+    }
+  },
+  "terrain": {
+    "tier_b_ground": {
+      "cells": 85934,
+      "bias_m": 0.06484070194478461,
+      "rmse_m": 1.1579479270881134,
+      "std_m": 1.1561310847905466,
+      "p95_abs_m": 2.5517754222011306,
+      "correlation": 0.9536682247742958
+    },
+    "glo30_surface": {
+      "cells": 85934,
+      "bias_m": 0.511640999754641,
+      "rmse_m": 1.3977020111395082,
+      "std_m": 1.3006899704823967,
+      "p95_abs_m": 2.8101462281726084,
+      "correlation": 0.9436452736109588
+    }
+  },
+  "runs": {
+    "lidar": {
+      "ok": true,
+      "wall_seconds": 96.0,
+      "label": "LiDAR DTM (the 8A benchmark)",
+      "cells": 95719,
+      "cell_m": 2.0,
+      "gpu": false,
+      "solver": "acc"
+    },
+    "lidar-bld": {
+      "ok": true,
+      "wall_seconds": 93.5,
+      "label": "LiDAR DTM + Overture buildings",
+      "cells": 85934,
+      "cell_m": 2.0,
+      "gpu": false,
+      "solver": "acc"
+    },
+    "tierb": {
+      "ok": true,
+      "wall_seconds": 101.7,
+      "label": "Tier B ground",
+      "cells": 95719,
+      "cell_m": 2.0,
+      "gpu": false,
+      "solver": "acc"
+    },
+    "tierb-bld": {
+      "ok": true,
+      "wall_seconds": 97.3,
+      "label": "Tier B ground + Overture buildings (the pipeline)",
+      "cells": 85934,
+      "cell_m": 2.0,
+      "gpu": false,
+      "solver": "acc"
+    }
+  },
+  "comparisons": {
+    "lidar-bld vs lidar": {
+      "max_depth_map": {
+        "max_depth_rmse_m": 0.06789908316590361,
+        "csi_over_0.1m": 0.7425932035631805,
+        "area_ratio": 0.9916289592760181
+      },
+      "gauges": [
+        {
+          "gauge": 1,
+          "peak_depth_m": 0.579298650168729,
+          "peak_depth_ref_m": 0.561,
+          "peak_depth_diff_m": 0.01829865016872889,
+          "peak_time_diff_min": -0.5038000000000011,
+          "depth_rmse_m": 0.012395518084506275,
+          "peak_speed_ms": 0.1855,
+          "peak_speed_ref_ms": 0.1801,
+          "peak_speed_diff_ms": 0.005399999999999988
+        },
+        {
+          "gauge": 2,
+          "peak_depth_m": 0.21519899820871757,
+          "peak_depth_ref_m": 0.2082,
+          "peak_depth_diff_m": 0.006998998208717577,
+          "peak_time_diff_min": 0.9950666666666621,
+          "depth_rmse_m": 0.001400518392249354,
+          "peak_speed_ms": 1.0404,
+          "peak_speed_ref_ms": 1.006,
+          "peak_speed_diff_ms": 0.034399999999999986
+        },
+        {
+          "gauge": 3,
+          "peak_depth_m": 0.785,
+          "peak_depth_ref_m": 0.7102,
+          "peak_depth_diff_m": 0.07479999999999998,
+          "peak_time_diff_min": 0.4993500000000495,
+          "depth_rmse_m": 0.06839415973898724,
+          "peak_speed_ms": 0.2671,
+          "peak_speed_ref_ms": 0.2509,
+          "peak_speed_diff_ms": 0.016199999999999992
+        },
+        {
+          "gauge": 4,
+          "peak_depth_m": 0.20328933138956995,
+          "peak_depth_ref_m": 0.1759,
+          "peak_depth_diff_m": 0.02738933138956995,
+          "peak_time_diff_min": 1.0013166666666697,
+          "depth_rmse_m": 0.0382455363515967,
+          "peak_speed_ms": 0.7542,
+          "peak_speed_ref_ms": 0.6643,
+          "peak_speed_diff_ms": 0.08989999999999998
+        },
+        {
+          "gauge": 5,
+          "peak_depth_m": 0.3499,
+          "peak_depth_ref_m": 0.2751,
+          "peak_depth_diff_m": 0.07479999999999998,
+          "peak_time_diff_min": 0.4993500000000495,
+          "depth_rmse_m": 0.06685865828589801,
+          "peak_speed_ms": 0.3462,
+          "peak_speed_ref_ms": 0.3898,
+          "peak_speed_diff_ms": -0.04359999999999997
+        },
+        {
+          "gauge": 6,
+          "peak_depth_m": 0.09748353171964358,
+          "peak_depth_ref_m": 0.0626,
+          "peak_depth_diff_m": 0.034883531719643576,
+          "peak_time_diff_min": 0.5052833333333334,
+          "depth_rmse_m": 0.005886815024259382,
+          "peak_speed_ms": 1.4559,
+          "peak_speed_ref_ms": 1.205,
+          "peak_speed_diff_ms": 0.2508999999999999
+        },
+        {
+          "gauge": 7,
+          "peak_depth_m": 0.2698952011197387,
+          "peak_depth_ref_m": 0.2691,
+          "peak_depth_diff_m": 0.0007952011197386866,
+          "peak_time_diff_min": 0.4993000000000014,
+          "depth_rmse_m": 0.0012961884046968069,
+          "peak_speed_ms": 1.3897,
+          "peak_speed_ref_ms": 1.3885,
+          "peak_speed_diff_ms": 0.0011999999999998678
+        },
+        {
+          "gauge": 8,
+          "peak_depth_m": 0.13735799839228294,
+          "peak_depth_ref_m": 0.0964,
+          "peak_depth_diff_m": 0.04095799839228294,
+          "peak_time_diff_min": 2.500383333333336,
+          "depth_rmse_m": 0.007086572813057902,
+          "peak_speed_ms": 1.107,
+          "peak_speed_ref_ms": 0.8985,
+          "peak_speed_diff_ms": 0.20850000000000002
+        },
+        {
+          "gauge": 9,
+          "peak_depth_m": 0.19857332847392484,
+          "peak_depth_ref_m": 0.1696,
+          "peak_depth_diff_m": 0.028973328473924836,
+          "peak_time_diff_min": 1.9988833333333331,
+          "depth_rmse_m": 0.005554605004216332,
+          "peak_speed_ms": 1.2131,
+          "peak_speed_ref_ms": 1.1809,
+          "peak_speed_diff_ms": 0.032200000000000006
+        }
+      ]
+    },
+    "tierb vs lidar": {
+      "max_depth_map": {
+        "max_depth_rmse_m": 0.17854710632604995,
+        "csi_over_0.1m": 0.17119685426394693,
+        "area_ratio": 0.7969834087481147
+      },
+      "gauges": [
+        {
+          "gauge": 1,
+          "peak_depth_m": 0.44219557983528157,
+          "peak_depth_ref_m": 0.561,
+          "peak_depth_diff_m": -0.11880442016471848,
+          "peak_time_diff_min": -1.504400000000002,
+          "depth_rmse_m": 0.23509024624487238,
+          "peak_speed_ms": 0.8656,
+          "peak_speed_ref_ms": 0.1801,
+          "peak_speed_diff_ms": 0.6855
+        },
+        {
+          "gauge": 2,
+          "peak_depth_m": 0.007197483360376171,
+          "peak_depth_ref_m": 0.2082,
+          "peak_depth_diff_m": -0.20100251663962382,
+          "peak_time_diff_min": -38.00488333333333,
+          "depth_rmse_m": 0.06120583390720167,
+          "peak_speed_ms": 0.2298,
+          "peak_speed_ref_ms": 1.006,
+          "peak_speed_diff_ms": -0.7762
+        },
+        {
+          "gauge": 3,
+          "peak_depth_m": 0.006897483360376171,
+          "peak_depth_ref_m": 0.7102,
+          "peak_depth_diff_m": -0.7033025166396238,
+          "peak_time_diff_min": -288.5020666666667,
+          "depth_rmse_m": 0.6578616801799219,
+          "peak_speed_ms": 0.511,
+          "peak_speed_ref_ms": 0.2509,
+          "peak_speed_diff_ms": 0.2601
+        },
+        {
+          "gauge": 4,
+          "peak_depth_m": 0.01209748336037617,
+          "peak_depth_ref_m": 0.1759,
+          "peak_depth_diff_m": -0.16380251663962384,
+          "peak_time_diff_min": -43.500766666666664,
+          "depth_rmse_m": 0.0726878290141432,
+          "peak_speed_ms": 0.2491,
+          "peak_speed_ref_ms": 0.6643,
+          "peak_speed_diff_ms": -0.4152
+        },
+        {
+          "gauge": 5,
+          "peak_depth_m": 0.27409966896274995,
+          "peak_depth_ref_m": 0.2751,
+          "peak_depth_diff_m": -0.0010003310372500573,
+          "peak_time_diff_min": 7.497916666666667,
+          "depth_rmse_m": 0.07346033980118322,
+          "peak_speed_ms": 0.4583,
+          "peak_speed_ref_ms": 0.3898,
+          "peak_speed_diff_ms": 0.0685
+        },
+        {
+          "gauge": 6,
+          "peak_depth_m": 0.2211,
+          "peak_depth_ref_m": 0.0626,
+          "peak_depth_diff_m": 0.15849999999999997,
+          "peak_time_diff_min": 3.004416666666672,
+          "depth_rmse_m": 0.051813333777406344,
+          "peak_speed_ms": 1.7724,
+          "peak_speed_ref_ms": 1.205,
+          "peak_speed_diff_ms": 0.5673999999999999
+        },
+        {
+          "gauge": 7,
+          "peak_depth_m": 0.006696225040564257,
+          "peak_depth_ref_m": 0.2691,
+          "peak_depth_diff_m": -0.26240377495943573,
+          "peak_time_diff_min": -35.50516666666667,
+          "depth_rmse_m": 0.05915377132530529,
+          "peak_speed_ms": 0.4201,
+          "peak_speed_ref_ms": 1.3885,
+          "peak_speed_diff_ms": -0.9684000000000001
+        },
+        {
+          "gauge": 8,
+          "peak_depth_m": 0.0048,
+          "peak_depth_ref_m": 0.0964,
+          "peak_depth_diff_m": -0.0916,
+          "peak_time_diff_min": -38.99596666666666,
+          "depth_rmse_m": 0.021418805902212224,
+          "peak_speed_ms": 0.223,
+          "peak_speed_ref_ms": 0.8985,
+          "peak_speed_diff_ms": -0.6755
+        },
+        {
+          "gauge": 9,
+          "peak_depth_m": 0.009497483360376171,
+          "peak_depth_ref_m": 0.1696,
+          "peak_depth_diff_m": -0.16010251663962383,
+          "peak_time_diff_min": -42.5032,
+          "depth_rmse_m": 0.0751285806255574,
+          "peak_speed_ms": 0.3184,
+          "peak_speed_ref_ms": 1.1809,
+          "peak_speed_diff_ms": -0.8625
+        }
+      ]
+    },
+    "tierb-bld vs lidar-bld": {
+      "max_depth_map": {
+        "max_depth_rmse_m": 0.18785828477388034,
+        "csi_over_0.1m": 0.20415767797607373,
+        "area_ratio": 0.8678226481101224
+      },
+      "gauges": [
+        {
+          "gauge": 1,
+          "peak_depth_m": 0.46449971886609326,
+          "peak_depth_ref_m": 0.5793,
+          "peak_depth_diff_m": -0.11480028113390678,
+          "peak_time_diff_min": -1.498133333333332,
+          "depth_rmse_m": 0.24466209192089386,
+          "peak_speed_ms": 0.7163,
+          "peak_speed_ref_ms": 0.1855,
+          "peak_speed_diff_ms": 0.5308
+        },
+        {
+          "gauge": 2,
+          "peak_depth_m": 0.007392583436341163,
+          "peak_depth_ref_m": 0.2152,
+          "peak_depth_diff_m": -0.20780741656365884,
+          "peak_time_diff_min": -38.99823333333333,
+          "depth_rmse_m": 0.061654468872507716,
+          "peak_speed_ms": 0.2353,
+          "peak_speed_ref_ms": 1.0404,
+          "peak_speed_diff_ms": -0.8050999999999999
+        },
+        {
+          "gauge": 3,
+          "peak_depth_m": 0.0059,
+          "peak_depth_ref_m": 0.785,
+          "peak_depth_diff_m": -0.7791,
+          "peak_time_diff_min": -289.99559999999997,
+          "depth_rmse_m": 0.726014232397132,
+          "peak_speed_ms": 0.4548,
+          "peak_speed_ref_ms": 0.2671,
+          "peak_speed_diff_ms": 0.18769999999999998
+        },
+        {
+          "gauge": 4,
+          "peak_depth_m": 0.013088875154511745,
+          "peak_depth_ref_m": 0.2033,
+          "peak_depth_diff_m": -0.19021112484548827,
+          "peak_time_diff_min": -44.5007,
+          "depth_rmse_m": 0.09634029186198222,
+          "peak_speed_ms": 0.2628,
+          "peak_speed_ref_ms": 0.7542,
+          "peak_speed_diff_ms": -0.4914
+        },
+        {
+          "gauge": 5,
+          "peak_depth_m": 0.3168,
+          "peak_depth_ref_m": 0.3499,
+          "peak_depth_diff_m": -0.03309999999999996,
+          "peak_time_diff_min": 6.997700000000017,
+          "depth_rmse_m": 0.09752346778249633,
+          "peak_speed_ms": 0.4604,
+          "peak_speed_ref_ms": 0.3462,
+          "peak_speed_diff_ms": 0.11419999999999997
+        },
+        {
+          "gauge": 6,
+          "peak_depth_m": 0.24529950146237703,
+          "peak_depth_ref_m": 0.0975,
+          "peak_depth_diff_m": 0.14779950146237703,
+          "peak_time_diff_min": 2.9978166666666692,
+          "depth_rmse_m": 0.049296380417365546,
+          "peak_speed_ms": 1.5611,
+          "peak_speed_ref_ms": 1.4559,
+          "peak_speed_diff_ms": 0.10519999999999996
+        },
+        {
+          "gauge": 7,
+          "peak_depth_m": 0.006691470951792337,
+          "peak_depth_ref_m": 0.2699,
+          "peak_depth_diff_m": -0.26320852904820763,
+          "peak_time_diff_min": -35.99571666666667,
+          "depth_rmse_m": 0.058963487320240315,
+          "peak_speed_ms": 0.4201,
+          "peak_speed_ref_ms": 1.3897,
+          "peak_speed_diff_ms": -0.9696
+        },
+        {
+          "gauge": 8,
+          "peak_depth_m": 0.005190729295426453,
+          "peak_depth_ref_m": 0.1374,
+          "peak_depth_diff_m": -0.13220927070457353,
+          "peak_time_diff_min": -40.99605,
+          "depth_rmse_m": 0.028057064199744207,
+          "peak_speed_ms": 0.2349,
+          "peak_speed_ref_ms": 1.107,
+          "peak_speed_diff_ms": -0.8721
+        },
+        {
+          "gauge": 9,
+          "peak_depth_m": 0.009489987639060568,
+          "peak_depth_ref_m": 0.1986,
+          "peak_depth_diff_m": -0.18911001236093944,
+          "peak_time_diff_min": -44.5007,
+          "depth_rmse_m": 0.07917378411902526,
+          "peak_speed_ms": 0.3184,
+          "peak_speed_ref_ms": 1.2131,
+          "peak_speed_diff_ms": -0.8947
+        }
+      ]
+    },
+    "tierb-bld vs lidar": {
+      "max_depth_map": {
+        "max_depth_rmse_m": 0.18624793256899555,
+        "csi_over_0.1m": 0.17024001517882553,
+        "area_ratio": 0.8605580693815988
+      },
+      "gauges": [
+        {
+          "gauge": 1,
+          "peak_depth_m": 0.46449960103730303,
+          "peak_depth_ref_m": 0.561,
+          "peak_depth_diff_m": -0.09650039896269702,
+          "peak_time_diff_min": -2.001999999999998,
+          "depth_rmse_m": 0.2356344255007125,
+          "peak_speed_ms": 0.7163,
+          "peak_speed_ref_ms": 0.1801,
+          "peak_speed_diff_ms": 0.5362
+        },
+        {
+          "gauge": 2,
+          "peak_depth_m": 0.007398029952759072,
+          "peak_depth_ref_m": 0.2082,
+          "peak_depth_diff_m": -0.20080197004724093,
+          "peak_time_diff_min": -38.00488333333333,
+          "depth_rmse_m": 0.061202448155315406,
+          "peak_speed_ms": 0.2353,
+          "peak_speed_ref_ms": 1.006,
+          "peak_speed_diff_ms": -0.7706999999999999
+        },
+        {
+          "gauge": 3,
+          "peak_depth_m": 0.0059,
+          "peak_depth_ref_m": 0.7102,
+          "peak_depth_diff_m": -0.7043,
+          "peak_time_diff_min": -289.99049999999994,
+          "depth_rmse_m": 0.6578632334333012,
+          "peak_speed_ms": 0.4548,
+          "peak_speed_ref_ms": 0.2509,
+          "peak_speed_diff_ms": 0.20389999999999997
+        },
+        {
+          "gauge": 4,
+          "peak_depth_m": 0.013095074881897678,
+          "peak_depth_ref_m": 0.1759,
+          "peak_depth_diff_m": -0.16280492511810232,
+          "peak_time_diff_min": -43.500766666666664,
+          "depth_rmse_m": 0.07267568949355849,
+          "peak_speed_ms": 0.2628,
+          "peak_speed_ref_ms": 0.6643,
+          "peak_speed_diff_ms": -0.4015
+        },
+        {
+          "gauge": 5,
+          "peak_depth_m": 0.3168,
+          "peak_depth_ref_m": 0.2751,
+          "peak_depth_diff_m": 0.041700000000000015,
+          "peak_time_diff_min": 6.998566666666678,
+          "depth_rmse_m": 0.08278728663988305,
+          "peak_speed_ms": 0.4604,
+          "peak_speed_ref_ms": 0.3898,
+          "peak_speed_diff_ms": 0.0706
+        },
+        {
+          "gauge": 6,
+          "peak_depth_m": 0.2453,
+          "peak_depth_ref_m": 0.0626,
+          "peak_depth_diff_m": 0.18269999999999997,
+          "peak_time_diff_min": 3.004416666666672,
+          "depth_rmse_m": 0.053910884728297186,
+          "peak_speed_ms": 1.5611,
+          "peak_speed_ref_ms": 1.205,
+          "peak_speed_diff_ms": 0.35609999999999986
+        },
+        {
+          "gauge": 7,
+          "peak_depth_m": 0.006697044929138607,
+          "peak_depth_ref_m": 0.2691,
+          "peak_depth_diff_m": -0.2624029550708614,
+          "peak_time_diff_min": -35.50516666666667,
+          "depth_rmse_m": 0.059153788843880936,
+          "peak_speed_ms": 0.4201,
+          "peak_speed_ref_ms": 1.3885,
+          "peak_speed_diff_ms": -0.9684000000000001
+        },
+        {
+          "gauge": 8,
+          "peak_depth_m": 0.0051990149763795354,
+          "peak_depth_ref_m": 0.0964,
+          "peak_depth_diff_m": -0.09120098502362046,
+          "peak_time_diff_min": -38.50461666666667,
+          "depth_rmse_m": 0.021416474219957564,
+          "peak_speed_ms": 0.2349,
+          "peak_speed_ref_ms": 0.8985,
+          "peak_speed_diff_ms": -0.6636
+        },
+        {
+          "gauge": 9,
+          "peak_depth_m": 0.009498029952759071,
+          "peak_depth_ref_m": 0.1696,
+          "peak_depth_diff_m": -0.16010197004724092,
+          "peak_time_diff_min": -42.5032,
+          "depth_rmse_m": 0.07512857352187242,
+          "peak_speed_ms": 0.3184,
+          "peak_speed_ref_ms": 1.1809,
+          "peak_speed_diff_ms": -0.8625
+        }
+      ]
+    }
+  }
+}

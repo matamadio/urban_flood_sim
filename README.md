@@ -5,8 +5,10 @@ The hydraulics are not ours: every run uses **LISFLOOD-FP**, a peer-reviewed 2D 
 (University of Bristol and contributors, GPL). This project supplies everything around it: scenario files,
 design storms, buildings and runoff losses, run provenance, GIS outputs and checks against exact solutions.
 
-> Status: **0.2.** The chain from scenario to GeoTIFF works, is verified on exact solutions and is benchmarked on
-> EA Tests 4 and 8A. There is no real-city case, global data pipeline or viewer yet ([roadmap](docs/ROADMAP.md)).
+> Status: **0.3.** The chain from scenario to GeoTIFF works, is verified on exact solutions and is benchmarked on
+> EA Tests 4 and 8A. `urbanflood prepare` builds a case for any city from global open data, validated against
+> LiDAR: good for screening, not for street-level depths without a local DTM ([pipeline](docs/PIPELINE.md)).
+> No viewer yet ([roadmap](docs/ROADMAP.md)).
 
 ## Quick start (Linux, NVIDIA GPU optional)
 
@@ -32,6 +34,21 @@ python examples/synthetic-street/make_inputs.py
 
 ```bash
 urbanflood run examples/synthetic-street/scenario.toml          # add --gpu with the CUDA build
+```
+
+Any city, from global open data (terrain, buildings, land cover, design rainfall; see
+[docs/PIPELINE.md](docs/PIPELINE.md) for sources, licences, overrides and limits):
+
+```bash
+pip install -e '.[pipeline]'
+```
+
+```bash
+urbanflood prepare --bbox=-4.1747,55.8536,-4.1591,55.8575 --out cases/glasgow --return-period 100
+```
+
+```bash
+urbanflood run cases/glasgow/scenario.toml
 ```
 
 A run folder holds `scenario.toml` (a copy), `engine/` (the exact LISFLOOD-FP inputs and outputs),
@@ -76,11 +93,14 @@ gpu = false
   exact solutions, with numbers, including what failed.
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md): Environment Agency Tests 4 and 8A (`urbanflood bench ea4`,
   `urbanflood bench ea8a [--gpu]`).
+- [docs/PIPELINE.md](docs/PIPELINE.md): the global data pipeline and its validation against LiDAR
+  (`urbanflood bench tierb`).
 
 ## Licences
 
 - This project: Apache-2.0.
 - LISFLOOD-FP is downloaded and built by `engine/build-lisflood.sh`, never vendored here. Its 8.3 release
   states GPL-3.0 in its `LICENSE` file, while its Zenodo record states GPL-2.0.
-- Data licences will be recorded per source in the pipeline. FABDEM, for example, is non-commercial
-  (CC BY-NC-SA 4.0), whereas Copernicus GLO-30 is free.
+- Data: each prepared case lists its sources and licences in `sources.json`: Copernicus GLO-30 (free, with
+  attribution), ESA WorldCover (CC-BY-4.0), Overture buildings and PXR-4 rainfall (ODbL-1.0). Results built on
+  ODbL data are derived databases: credit the sources and share them alike.

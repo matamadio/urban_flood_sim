@@ -29,10 +29,16 @@ Data tiers, recorded in every manifest:
   - *terrain:* Copernicus GLO-30 (free; FABDEM if non-commercial);
   - *buildings:* Overture, OSM, Google or Microsoft footprints, with heights from 3D-GloBFP or GlobalBuildingAtlas;
   - *land cover:* ESA WorldCover, setting runoff and Manning per class;
-  - *rainfall:* GSDR-IDF or PXR.
+  - *rainfall:* PXR-4 (GSDR-IDF's release is defective; see [PIPELINE.md](PIPELINE.md)).
 
 Steps:
-- [ ] Area of interest → UTM zone → fetchers per source with caching and licence records → aligned rasters.
+- [x] Area of interest → UTM zone → fetchers per source with caching and licence records → aligned rasters
+  (`urbanflood prepare`, with `--dem`, `--buildings`, `--idf` overrides).
+- [x] Tier B validated against LiDAR on EA 8A (`urbanflood bench tierb`): buildings fine, terrain screening only
+  (CSI 0.2 against LiDAR).
+- [ ] Burn roads into Tier B terrain and measure the gain on the same benchmark.
+- [ ] Check PXR's fixed GEV shape against the paper; compare PXR-4 with national IDF tables at a few cities.
+- [ ] A second validation site with LiDAR in another climate.
 - [ ] Loss models beyond a share: SCS-CN, Green–Ampt per soil class.
 - [ ] A Tier A pilot city with a recorded event. Valencia, October 2024, has Copernicus EMS flood extents, but it
   was mostly fluvial. Look for a pluvial event with observations.

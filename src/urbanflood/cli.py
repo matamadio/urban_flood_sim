@@ -1,4 +1,4 @@
-"""urbanflood run <scenario.toml> · urbanflood storm <scenario.toml> · urbanflood bench ea4|ea8a"""
+"""urbanflood prepare --bbox W,S,E,N --out DIR · run <scenario.toml> · storm <scenario.toml> · bench ea4|ea8a|tierb"""
 from __future__ import annotations
 
 import argparse
@@ -67,12 +67,29 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0 if result.ok() else 1
 
 
+def cmd_prepare(args: argparse.Namespace) -> int:
+    from .pipeline.aoi import Area
+    from .pipeline.prepare import prepare
+
+    idf = tuple(float(v) for v in args.idf.split(",")) if args.idf else None
+    if idf is not None and len(idf) != 3:
+        print("--idf takes a,b,c of i = a/(t+b)^c (mm/h, t in minutes)", file=sys.stderr)
+        return 2
+    path = prepare(Area.parse(args.bbox), Path(args.out), cell=args.cell, return_period=args.return_period,
+                   duration_min=args.duration, idf=idf, dem=Path(args.dem) if args.dem else None,
+                   buildings_path=Path(args.buildings) if args.buildings else None, release=args.overture_release)
+    print(f"Scenario ready: urbanflood run {path}")
+    return 0
+
+
 def cmd_bench(args: argparse.Namespace) -> int:
-    from .benchmarks import ea4, run_ea8a
+    from .benchmarks import ea4, run_ea8a, tierb
 
     out = Path(args.out or f"benchmarks/{args.case}")
     if args.case == "ea4":
         report = ea4.main(out, binary=args.binary, rerun=args.rerun)
+    elif args.case == "tierb":
+        report = tierb.main(out, gpu=args.gpu, binary=args.binary, rerun=args.rerun)
     else:
         report = run_ea8a.main(out, gpu=args.gpu, fine=not args.coarse_only, binary=args.binary, rerun=args.rerun)
     print(report.read_text())
@@ -82,6 +99,17 @@ def cmd_bench(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="urbanflood", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
+    pr = sub.add_parser("prepare", help="build a scenario for an area from global open data")
+    pr.add_argument("--bbox", required=True, help="west,south,east,north in degrees (WGS 84)")
+    pr.add_argument("--out", required=True)
+    pr.add_argument("--cell", type=float, default=2.0, help="model cell size, m (default 2)")
+    pr.add_argument("--return-period", type=float, default=100.0, help="years (default 100)")
+    pr.add_argument("--duration", type=float, default=60.0, help="storm duration, min (default 60)")
+    pr.add_argument("--idf", help="local IDF a,b,c of i = a/(t+b)^c, mm/h and minutes; replaces PXR-4")
+    pr.add_argument("--dem", help="local bare-earth DEM (GeoTIFF, metric CRS); replaces GLO-30")
+    pr.add_argument("--buildings", help="local building mask raster; replaces Overture")
+    pr.add_argument("--overture-release", help="default: the latest")
+    pr.set_defaults(func=cmd_prepare)
     r = sub.add_parser("run", help="run a scenario and export GeoTIFFs, summary and manifest")
     r.add_argument("scenario")
     r.add_argument("--out")
@@ -94,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("scenario")
     s.set_defaults(func=cmd_storm)
     b = sub.add_parser("bench", help="run a published benchmark and write its report")
-    b.add_argument("case", choices=["ea4", "ea8a"])
+    b.add_argument("case", choices=["ea4", "ea8a", "tierb"])
     b.add_argument("--out", help="default: benchmarks/<case>")
     b.add_argument("--gpu", action="store_true")
     b.add_argument("--coarse-only", action="store_true", help="skip the 0.5 m run (1.5 M cells)")
