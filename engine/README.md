@@ -42,9 +42,10 @@ Each run mounts its `engine/` folder as `/work` in a throw-away container (`dock
 The build stage takes about 9 GB and can be removed afterwards with `docker builder prune`.
 
 Tested on Windows 11, Docker Desktop 26.1.1, RTX 3060: the image builds (283 MB) and the analytic verification
-passes on the CPU solvers. CUDA does not start in any container there (`cudaGetDevice`: named symbol not found,
-code 500; `nvidia-smi` works): Docker Desktop's WSL kernel (January 2024) is older than the NVIDIA driver (610.88).
-Updating WSL and Docker Desktop is the expected fix; the GPU solver is still untested.
+passes on the CPU solvers. CUDA does not start in any container there (`cuInit`: named symbol not found, code
+500; `nvidia-smi` works). NVIDIA drivers from 555 on need `libnvdxgdmal.so.1` mapped into containers, which Docker
+Desktop does only from 4.31.1 (nvidia-container-toolkit issue 520); that machine has driver 610.88 and an older
+Docker Desktop (engine 26.1.1). Updating WSL alone (to 3.0.5) did not help. The GPU solver is still untested.
 
 Zenodo refused the source download from inside the container (403). Put `LISFLOOD-FP-8.3.zip` in `engine/`
 first (download it on the host); the Dockerfile uses it, and the script checks its MD5 either way.
