@@ -49,3 +49,16 @@ def test_balance_cpu_and_gpu_mass_files(tmp_path):
     _mass(tmp_path / "bad", rain_col=0.0, qout=0.0, stored=106.0, inputs_rain=100.0)    # water created
     ok, why = balance_verdict(Results(tmp_path / "bad").balance())
     assert not ok and "6.0% more water" in why
+
+
+def test_missing_outputs_named_with_reason(tmp_path):
+    from urbanflood.results import Results
+
+    out = tmp_path / "out"
+    out.mkdir()
+    for suffix in (".max", ".maxtm", ".inittm"):            # what the GPU solver writes
+        (out / f"res{suffix}").write_text("")
+    gpu = Results(tmp_path).missing(gpu=True)
+    assert set(gpu) == {"max_speed", "max_unit_discharge", "max_hazard"}
+    assert all("GPU" in why for why in gpu.values())
+    assert "GPU" not in Results(tmp_path).missing(gpu=False)["max_speed"]

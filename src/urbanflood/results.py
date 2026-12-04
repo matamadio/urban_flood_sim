@@ -19,6 +19,9 @@ FIELDS = {
     "time_of_max": (".maxtm", "time of maximum depth (h)"),
     "first_wet": (".inittm", "time the cell first got wet (h)"),
 }
+# Fields the CUDA solver of LISFLOOD-FP 8.3 does not write. Its 10-minute velocity snapshots are no substitute: on
+# the Glasgow case their maximum is a median 30 % of the true peak speed.
+NOT_ON_GPU = ("max_speed", "max_unit_discharge", "max_hazard")
 
 
 @dataclass
@@ -62,6 +65,12 @@ class Results:
                 raster.write_geotiff(self.field(name), path, FIELDS[name][1])
                 written.append(path)
         return written
+
+    def missing(self, gpu: bool = False) -> dict[str, str]:
+        """Output fields the run did not write, with the reason."""
+        why = {n: "not written by the GPU solver; run on the CPU for it" for n in NOT_ON_GPU} if gpu else {}
+        return {name: why.get(name, "not written by LISFLOOD-FP") for name, (suffix, _) in FIELDS.items()
+                if not (self.out / f"res{suffix}").exists()}
 
     def summary(self, thresholds: tuple[float, ...] = (0.1, 0.3, 0.5, 1.0)) -> dict:
         depth = self.field("max_depth")

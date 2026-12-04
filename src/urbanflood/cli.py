@@ -47,6 +47,7 @@ def run_scenario(sc: Scenario | str | Path, out: Path, gpu: bool | None = None, 
     if result.ok():
         res = Results(engine, setup.dem.crs)
         manifest["outputs"] = [p.name for p in res.export(out / "results")]
+        manifest["missing_outputs"] = res.missing(setup.gpu)
         manifest["summary"] = res.summary()
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest, result
@@ -73,6 +74,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     if "summary" in manifest:
         ok, why = balance_verdict(manifest["summary"]["water_balance"])
         print(f"Water balance: {why}" if ok else f"WARNING: {why}; do not use these results", file=sys.stderr)
+    for name, why in manifest.get("missing_outputs", {}).items():
+        print(f"No {name}.tif: {why}", file=sys.stderr)
     print(f"{'Done' if result.ok() else 'FAILED'} in {result.seconds:.1f} s -> {out}")
     if not result.ok():
         print(result.log[-3000:], file=sys.stderr)

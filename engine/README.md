@@ -49,6 +49,10 @@ on the EA 8A box, 100-year BURGER hour, 111,418 cells of 2 m) GPU and CPU maximu
   `libnvdxgdmal.so.1` and every CUDA call fails with *named symbol not found* (code 500).
 - The GPU solver leaves the rain and outflow columns of `res.mass` at zero, so `Results.balance()` takes the rain
   from the inputs and checks only that no water was created (`complete: false`).
+- The GPU solver writes no maximum speed, unit discharge or hazard (`.maxVc`, `.maxVcd`, `.maxHaz`), so a GPU run
+  has no `max_speed`, `max_unit_discharge` or `max_hazard` GeoTIFF; the manifest lists them under `missing_outputs`
+  and `urbanflood run` says so. The 10-minute velocity snapshots are no substitute: on the Glasgow case their maximum
+  is a median 30 % (10th percentile 10 %) of the true peak speed. Run on the CPU when speed or hazard is needed.
 
 Zenodo refused the source download from inside the container (403). Put `LISFLOOD-FP-8.3.zip` in `engine/`
 first (download it on the host); the Dockerfile uses it, and the script checks its MD5 either way.
