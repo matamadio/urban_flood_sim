@@ -47,6 +47,9 @@ pip install -e '.[pipeline]'
 urbanflood prepare --bbox=-4.1747,55.8536,-4.1591,55.8575 --out cases/glasgow --return-period 100
 ```
 
+With a local copy of BURGER v1.0 (gauge-based design rainfall, non-commercial licence; not downloaded), add
+`--rainfall-file path/to/BURGER_1.0.nc`; it then replaces PXR-4.
+
 ```bash
 urbanflood run cases/glasgow/scenario.toml
 ```
@@ -103,4 +106,5 @@ gpu = false
   states GPL-3.0 in its `LICENSE` file, while its Zenodo record states GPL-2.0.
 - Data: each prepared case lists its sources and licences in `sources.json`: Copernicus GLO-30 (free, with
   attribution), ESA WorldCover (CC-BY-4.0), Overture buildings and PXR-4 rainfall (ODbL-1.0). Results built on
-  ODbL data are derived databases: credit the sources and share them alike.
+  ODbL data are derived databases: credit the sources and share them alike. BURGER (CC BY-NC-SA 4.0), when used,
+  makes the case non-commercial.

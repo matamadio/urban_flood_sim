@@ -29,7 +29,8 @@ Data tiers, recorded in every manifest:
   - *terrain:* Copernicus GLO-30 (free; FABDEM if non-commercial);
   - *buildings:* Overture, OSM, Google or Microsoft footprints, with heights from 3D-GloBFP or GlobalBuildingAtlas;
   - *land cover:* ESA WorldCover, setting runoff and Manning per class;
-  - *rainfall:* PXR-4 (GSDR-IDF's release is defective; see [PIPELINE.md](PIPELINE.md)).
+  - *rainfall:* BURGER from a local file (gauge-based, non-commercial), else PXR-4 (GSDR-IDF's release is
+    defective; see [PIPELINE.md](PIPELINE.md)).
 
 Steps:
 - [x] Area of interest → UTM zone → fetchers per source with caching and licence records → aligned rasters
@@ -37,7 +38,10 @@ Steps:
 - [x] Tier B validated against LiDAR on EA 8A (`urbanflood bench tierb`): buildings fine, terrain screening only
   (CSI 0.2 against LiDAR).
 - [ ] Burn roads into Tier B terrain and measure the gain on the same benchmark.
-- [ ] Check PXR's fixed GEV shape against the paper; compare PXR-4 with national IDF tables at a few cities.
+- [x] BURGER as a design rainfall source (`--rainfall-file`), compared with PXR-4 at Glasgow, Mumbai, Houston, Rio.
+- [ ] Check PXR's fixed GEV shape against the paper; compare BURGER and PXR-4 with national IDF tables
+  (FEH, NOAA Atlas 14, IMD) at a few cities; BURGER's 24 h value in Mumbai looks far too low.
+- [ ] Sub-hourly design rainfall: both sources start at 1 h, so the Chicago peak is extrapolated.
 - [ ] A second validation site with LiDAR in another climate.
 - [ ] Loss models beyond a share: SCS-CN, Green–Ampt per soil class.
 - [ ] A Tier A pilot city with a recorded event. Valencia, October 2024, has Copernicus EMS flood extents, but it

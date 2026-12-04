@@ -20,7 +20,7 @@ import numpy as np
 from .. import __version__, raster
 from ..raster import Grid
 from . import buildings as bld
-from . import landcover, rainfall, terrain
+from . import burger, landcover, rainfall, terrain
 from .aoi import Area, transform_of
 
 ROOF_RUNOFF = 0.95   # roofs are impervious and drained to the street (rational coefficient for roofs)
@@ -63,8 +63,17 @@ def _terrain(area: Area, grid: Grid, window_m: float, log) -> tuple[np.ndarray, 
 def prepare(area: Area, out: Path, *, cell: float = 2.0, return_period: float = 100.0, duration_min: float = 60,
             step_min: float = 5.0, peak: float = 0.4, run_hours: float | None = None, idf: tuple | None = None,
             dem: Path | None = None, buildings_path: Path | None = None, window_m: float = 150.0,
-            release: str | None = None, log=print) -> Path:
-    """Write the inputs and scenario.toml for `area` into `out`; returns the scenario path."""
+            release: str | None = None, rainfall_source: str | None = None, rainfall_file: Path | None = None,
+            log=print) -> Path:
+    """Write the inputs and scenario.toml for `area` into `out`; returns the scenario path.
+
+    Rainfall: `idf` wins; otherwise `rainfall_source` "burger" (needs `rainfall_file`) or "pxr4". Left as None,
+    it is BURGER when a file is given and PXR-4 when not."""
+    source = rainfall_source or ("burger" if rainfall_file else "pxr4")
+    if source not in ("burger", "pxr4"):
+        raise ValueError(f"unknown rainfall source {source!r}: burger or pxr4")
+    if idf is None and source == "burger" and rainfall_file is None:
+        raise ValueError("BURGER is not downloadable (non-commercial licence): give its file with --rainfall-file")
     out.mkdir(parents=True, exist_ok=True)
     grid = area.grid(cell)
     rows, cols = grid.shape
@@ -130,6 +139,12 @@ def prepare(area: Area, out: Path, *, cell: float = 2.0, return_period: float = 
         a, b, c = idf
         sources["rainfall"] = {"source": "user IDF", "tier": "A", "idf": {"a": a, "b": b, "c": c},
                                "return_period_years": return_period}
+    elif source == "burger":
+        design = burger.design(lat, lon, return_period, Path(rainfall_file))
+        a, b, c = (design["idf"][k] for k in "abc")
+        sources["rainfall"] = {**design, "tier": "B"}
+        log(f"BURGER {return_period:g}-year depths: {design['depths_mm']} (cell {design['cell']['distance_km']} km "
+            f"away; licence {burger.LICENCE})")
     else:
         design = rainfall.design(lat, lon, return_period)
         a, b, c = (design["idf"][k] for k in "abc")

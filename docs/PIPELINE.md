@@ -23,7 +23,8 @@ urbanflood run cases/glasgow/scenario.toml
 | Terrain | Copernicus DEM GLO-30 (DSM, 1″, EGM2008), public COGs on AWS | ground-filtered, bilinear to the model grid | free, with attribution to DLR/Airbus/ESA |
 | Land cover | ESA WorldCover 10 m 2021 v200, public COGs on AWS | Manning's n and runoff share per class; where to filter the DSM | CC-BY-4.0 |
 | Buildings | Overture Maps buildings theme, latest release, GeoParquet on S3 (read with pyarrow, no API) | walls to the water, roofs drained to the street | ODbL-1.0 (sources per feature: OSM, Microsoft, Google, Esri…) |
-| Rainfall | PXR-4 v2.1.0 (Courty et al. 2019), ERA5 1979-2018, 0.25° | GEV intensity for 1-24 h → Sherman IDF → Chicago storm | ODbL-1.0 |
+| Rainfall (default with a local file) | BURGER v1.0 (Hoch et al. 2025, Fathom), SMEV regionalised from GSDR gauges, 0.1° | T-year intensity for 1-24 h → Sherman IDF → Chicago storm | CC BY-NC-SA 4.0, **non-commercial**; not downloaded |
+| Rainfall (fallback) | PXR-4 v2.1.0 (Courty et al. 2019), ERA5 1979-2018, 0.25° | GEV intensity for 1-24 h → Sherman IDF → Chicago storm | ODbL-1.0 |
 
 Everything is cached under `$URBANFLOOD_CACHE` (default `~/.cache/urbanflood`); COGs are read only over the
 box. Each case folder gets `dem.tif`, `dsm.tif` (unfiltered), `buildings.tif` and `.geojson`, `landcover.tif`,
@@ -34,6 +35,7 @@ class share used, so the case can be traced and credited.
 
 - `--dem file.tif`: a bare-earth DTM (metric CRS); reprojected to the case grid.
 - `--buildings mask.tif`: a building mask on any grid with the same CRS and cells.
+- `--rainfall-file BURGER_1.0.nc`: use BURGER (the default once a file is given); `--rainfall pxr4` forces PXR-4.
 - `--idf a,b,c`: a local IDF curve i = a/(t+b)^c (mm/h, t in minutes), e.g. fitted to national tables.
 - Manning's n and runoff can be edited in the rasters, or set to numbers in `scenario.toml`.
 
@@ -50,12 +52,45 @@ buildings, not the ground.
 **Surface.** Manning's n after Chow (1959) and runoff shares after rational-method tables (ASCE & WEF 1992) per
 WorldCover class; roofs 0.95. They are uncalibrated defaults, listed in `sources.json` and `landcover.py`.
 
-**Rainfall.** PXR-4 gives, per 0.25° cell, GEV location a·d^α and scale b·d^β for durations d of 1-360 h; the
+**Rainfall, BURGER.** BURGER v1.0 (Zenodo 10.5281/zenodo.15473689) stores, on a 0.1° land grid, the mean
+intensity (mm/h, int16 × 0.01) for 1, 3, 6, 12 and 24 h and 16 return periods from 2 to 10,000 years. Its
+values come from SMEV (simplified metastatistical extreme value) parameters fitted at GSDR rain gauges and
+regionalised worldwide by multivariate regression. `pipeline/burger.py` reads the five durations at the cell
+over the box, fits the same Sherman curve (misfit under 1 % at the test cities) and records the file's SHA-256 in
+`sources.json`.
+- Its licence is **non-commercial, share-alike**: the file is never downloaded or committed, and cases built on it
+  inherit the licence.
+- Sea and many coastal cells are empty. The nearest valid cell within 3 cells (about 30 km) is used and its
+  distance recorded (Rio de Janeiro: 6.9 km); beyond that, prepare stops.
+- Return periods between the stored ones are interpolated linearly in the Gumbel variate; outside 2-10,000 years
+  they are refused. There is no duration below 1 h.
+
+**BURGER against PXR-4**, 100-year depths (mm) at the cell over each city centre:
+
+| City | BURGER 1 h | PXR-4 1 h | ratio | BURGER 24 h | PXR-4 24 h | ratio |
+|---|---|---|---|---|---|---|
+| Glasgow | 20.4 | 12.1 | 1.69 | 80.9 | 61.6 | 1.31 |
+| Mumbai | 93.4 | 73.3 | 1.27 | 163.9 | 314.6 | **0.52** |
+| Houston | 111.2 | 58.2 | 1.91 | 267.1 | 206.3 | 1.29 |
+| Rio de Janeiro (coastal cell 6.9 km away) | 105.9 | 57.5 | 1.84 | 236.4 | 178.1 | 1.33 |
+
+- At 1 h, BURGER is 1.3-1.9 times PXR-4, as expected from gauges against a 31 km reanalysis. In Houston its
+  1-hour value is close to NOAA Atlas 14's (roughly 4.4 in, 112 mm; check the station table before use).
+- At 24 h the two agree within a third, **except Mumbai**, where BURGER's 164 mm is half of PXR-4's and far below
+  the monsoon record (944 mm in a day at Santacruz, 26 July 2005). BURGER's regression flattens the long-duration
+  growth of monsoon climates: there, use it for storms of a few hours and a local IDF for daily totals.
+- With only durations of an hour or more, both fits put Sherman's b near 0, a pure power law. The Chicago storm's
+  peak (5-minute steps) is therefore an extrapolation from either source.
+
+Reproduce with `burger.design(lat, lon, 100, path)` and `rainfall.design(lat, lon, 100)`.
+
+**Rainfall, PXR-4.** PXR-4 gives, per 0.25° cell, GEV location a·d^α and scale b·d^β for durations d of 1-360 h; the
 shape is fixed. The pipeline takes the T-year intensity at 1, 2, 3, 6, 12 and 24 h, fits a Sherman curve
 (misfit under 1 %) and builds a Chicago storm (60 min, peak at 40 %, by default).
 - ERA5 is a 31 km reanalysis and smooths convective cells: sub-daily extremes are **low-biased**, often by a
   factor of 2-3 at 1 h against gauges. For Glasgow, PXR-4 gives 12.1 mm for the 100-year hour; Mumbai 73 mm;
-  Houston 58 mm. Treat the result as a lower bound and pass `--idf` whenever a national IDF exists.
+  Houston 58 mm. Treat the result as a lower bound; prefer BURGER where its licence allows, and `--idf` whenever a national IDF
+  exists.
 - Below 1 h the curve is an extrapolation.
 - The fixed shape, 0.114 in Coles' convention (heavy tail), is the global value of Papalexiou & Koutsoyiannis
   (2013) adopted by PXR v2. The file does not store it and the paper could not be read from this environment:

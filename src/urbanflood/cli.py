@@ -77,7 +77,8 @@ def cmd_prepare(args: argparse.Namespace) -> int:
         return 2
     path = prepare(Area.parse(args.bbox), Path(args.out), cell=args.cell, return_period=args.return_period,
                    duration_min=args.duration, idf=idf, dem=Path(args.dem) if args.dem else None,
-                   buildings_path=Path(args.buildings) if args.buildings else None, release=args.overture_release)
+                   buildings_path=Path(args.buildings) if args.buildings else None, release=args.overture_release,
+                   rainfall_source=args.rainfall, rainfall_file=Path(args.rainfall_file) if args.rainfall_file else None)
     print(f"Scenario ready: urbanflood run {path}")
     return 0
 
@@ -105,7 +106,10 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--cell", type=float, default=2.0, help="model cell size, m (default 2)")
     pr.add_argument("--return-period", type=float, default=100.0, help="years (default 100)")
     pr.add_argument("--duration", type=float, default=60.0, help="storm duration, min (default 60)")
-    pr.add_argument("--idf", help="local IDF a,b,c of i = a/(t+b)^c, mm/h and minutes; replaces PXR-4")
+    pr.add_argument("--idf", help="local IDF a,b,c of i = a/(t+b)^c, mm/h and minutes; replaces the global source")
+    pr.add_argument("--rainfall", choices=["burger", "pxr4"],
+                    help="global design rainfall (default: burger when --rainfall-file is given, else pxr4)")
+    pr.add_argument("--rainfall-file", help="local BURGER_1.0.nc (not downloadable: CC BY-NC-SA 4.0)")
     pr.add_argument("--dem", help="local bare-earth DEM (GeoTIFF, metric CRS); replaces GLO-30")
     pr.add_argument("--buildings", help="local building mask raster; replaces Overture")
     pr.add_argument("--overture-release", help="default: the latest")
