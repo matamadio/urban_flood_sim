@@ -14,35 +14,27 @@ from .results import Results
 from .scenario import Scenario
 
 
-def cmd_storm(args: argparse.Namespace) -> int:
-    h = Scenario.load(args.scenario).hyetograph()
-    print(f"# {h.total:.2f} mm in {h.duration / 60:g} min, peak {h.peak_intensity:.1f} mm/h")
-    print("start_min\tdepth_mm\tintensity_mm_h")
-    for k, d in enumerate(h.depths):
-        print(f"{k * h.step / 60:g}\t{d:.3f}\t{d * 3600 / h.step:.2f}")
-    return 0
-
-
-def cmd_run(args: argparse.Namespace) -> int:
-    sc = Scenario.load(args.scenario)
-    gpu = True if args.gpu else False if args.cpu else None
+def run_scenario(sc: Scenario | str | Path, out: Path, gpu: bool | None = None, binary: str | Path | None = None,
+                 log=print) -> tuple[dict, lisflood.Run]:
+    """Write the engine inputs of a scenario into `out`/engine, run LISFLOOD-FP, export `out`/results/*.tif and
+    write `out`/manifest.json; returns the manifest and the engine run. Used by `urbanflood run` and by callers
+    that embed the model (MasterMind)."""
+    sc = sc if isinstance(sc, Scenario) else Scenario.load(sc)
     setup = sc.setup(gpu)
-    out = Path(args.out or Path("runs") / f"{sc.name}-{datetime.now():%Y%m%d-%H%M%S}")
-    if out.exists() and any(out.iterdir()):
-        print(f"{out} is not empty", file=sys.stderr)
-        return 2
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
     engine = out / "engine"
     par = lisflood.write(setup, engine)
     shutil.copy(sc.path, out / "scenario.toml")
     started = datetime.now(timezone.utc)
-    print(f"Running {sc.name}: {setup.dem.shape[1]} x {setup.dem.shape[0]} cells of {setup.dem.cell:g} m, "
-          f"{setup.rain.total:.1f} mm storm, {'GPU' if setup.gpu else 'CPU'}")
-    result = lisflood.run(par, args.binary)
+    log(f"Running {sc.name}: {setup.dem.shape[1]} x {setup.dem.shape[0]} cells of {setup.dem.cell:g} m, "
+        f"{setup.rain.total:.1f} mm storm, {'GPU' if setup.gpu else 'CPU'}")
+    result = lisflood.run(par, binary)
     manifest = {
         "scenario": sc.name,
         "urbanflood": __version__,
-        "engine": lisflood.engine_info(args.binary),
-        "solver": {"scheme": "local inertial (acceleration)", "theta": setup.theta},
+        "engine": lisflood.engine_info(binary),
+        "solver": {"scheme": "local inertial (acceleration)", "theta": setup.theta, "gpu": setup.gpu},
         "inputs_sha256": sc.checksums(),
         "storm": {"total_mm": setup.rain.total, "peak_mm_h": setup.rain.peak_intensity,
                   "duration_min": setup.rain.duration / 60},
@@ -57,6 +49,26 @@ def cmd_run(args: argparse.Namespace) -> int:
         manifest["outputs"] = [p.name for p in res.export(out / "results")]
         manifest["summary"] = res.summary()
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest, result
+
+
+def cmd_storm(args: argparse.Namespace) -> int:
+    h = Scenario.load(args.scenario).hyetograph()
+    print(f"# {h.total:.2f} mm in {h.duration / 60:g} min, peak {h.peak_intensity:.1f} mm/h")
+    print("start_min\tdepth_mm\tintensity_mm_h")
+    for k, d in enumerate(h.depths):
+        print(f"{k * h.step / 60:g}\t{d:.3f}\t{d * 3600 / h.step:.2f}")
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    sc = Scenario.load(args.scenario)
+    gpu = True if args.gpu else False if args.cpu else None
+    out = Path(args.out or Path("runs") / f"{sc.name}-{datetime.now():%Y%m%d-%H%M%S}")
+    if out.exists() and any(out.iterdir()):
+        print(f"{out} is not empty", file=sys.stderr)
+        return 2
+    manifest, result = run_scenario(sc, out, gpu, args.binary)
     print(json.dumps(manifest.get("summary", {}), indent=2))
     share = manifest.get("summary", {}).get("water_balance", {}).get("residual_share", 0.0)
     if abs(share) > 0.01:

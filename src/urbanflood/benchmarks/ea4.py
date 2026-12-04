@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..lisflood import find_binary
+from ..lisflood import command
 from ..results import Results
 from . import fetch_zip
 
@@ -51,8 +51,8 @@ def run(folder: Path, solver: str, resolution: str = "5m", binary=None) -> dict[
         (folder / "ea4.dem").write_bytes(f.read())
     par = (src / "ea4.par").read_text().rstrip() + f"\n{SOLVERS[solver]}\n"
     (folder / "run.par").write_text(par)
-    exe = Path(binary) if binary else find_binary()
-    proc = subprocess.run([str(exe), "-v", "-dirroot", "out", "run.par"], cwd=folder, capture_output=True, text=True)
+    proc = subprocess.run(command(["-v", "-dirroot", "out", "run.par"], folder, binary), cwd=folder,
+                          capture_output=True, text=True)
     (folder / "lisflood.log").write_text(proc.stdout + proc.stderr)
     if proc.returncode:
         raise RuntimeError(f"LISFLOOD-FP failed in {folder}")

@@ -20,6 +20,13 @@ sudo apt-get install cmake g++ unzip libnetcdf-dev libnuma-dev   # plus the CUDA
 engine/build-lisflood.sh          # downloads LISFLOOD-FP 8.3 from Zenodo, checks its MD5, builds CUDA or CPU
 ```
 
+On Windows, or without a compiler, build the engine as a container instead and set `LISFLOOD_DOCKER`
+([engine/README.md](engine/README.md#docker-windows-or-any-machine-without-the-toolchain)):
+
+```bash
+docker build -t urbanflood/lisflood:8.3-cuda engine
+```
+
 ```bash
 pip install -e '.[test]'
 ```

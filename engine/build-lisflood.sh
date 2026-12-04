@@ -45,5 +45,5 @@ cmake --build "$WORK/build" -j"$(nproc 2>/dev/null || echo 4)"
 cp "$WORK/build/lisflood" "$HERE/bin/lisflood"
 printf '{"engine":"LISFLOOD-FP","version":"%s","zenodo_record":%s,"md5":"%s","build":"%s","precision":"single"}\n' \
   "$VERSION" "$RECORD" "$MD5" "$KIND" > "$HERE/bin/lisflood.json"
-"$HERE/bin/lisflood" -version | head -2
+"$HERE/bin/lisflood" -version | head -2 || echo "(built; it cannot start here without a GPU driver)"
 echo "Installed $HERE/bin/lisflood ($KIND)"

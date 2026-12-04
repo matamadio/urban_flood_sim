@@ -28,14 +28,35 @@ from .storm import Hyetograph
 SIDES = ("N", "E", "S", "W")
 
 
-def find_binary() -> Path:
-    """$LISFLOOD_BIN, then engine/bin/lisflood of this checkout, then `lisflood` on the PATH."""
-    candidates = [os.environ.get("LISFLOOD_BIN"), Path(__file__).resolve().parents[2] / "engine/bin/lisflood",
-                  shutil.which("lisflood")]
+DOCKER = "docker:"
+
+
+def find_binary() -> Path | str:
+    """$LISFLOOD_BIN, then $LISFLOOD_DOCKER (an image name, returned as "docker:<image>"), then engine/bin/lisflood
+    of this checkout, then `lisflood` on the PATH. $LISFLOOD_BIN may itself be "docker:<image>"."""
+    env = os.environ.get("LISFLOOD_BIN")
+    if env and env.startswith(DOCKER):
+        return env
+    if os.environ.get("LISFLOOD_DOCKER") and not env:
+        return DOCKER + os.environ["LISFLOOD_DOCKER"]
+    candidates = [env, Path(__file__).resolve().parents[2] / "engine/bin/lisflood", shutil.which("lisflood")]
     for c in candidates:
         if c and Path(c).is_file() and os.access(c, os.X_OK):
             return Path(c)
-    raise FileNotFoundError("LISFLOOD-FP not found: run engine/build-lisflood.sh or set LISFLOOD_BIN")
+    raise FileNotFoundError("LISFLOOD-FP not found: run engine/build-lisflood.sh, or build engine/Dockerfile and set "
+                            "LISFLOOD_DOCKER, or set LISFLOOD_BIN")
+
+
+def command(args: list[str], folder: str | Path, binary: str | Path | None = None) -> list[str]:
+    """The command line that runs LISFLOOD-FP with `args` in `folder`: the binary itself, or, for "docker:<image>",
+    a container with `folder` mounted as its working directory and the host GPU passed through
+    ($LISFLOOD_DOCKER_GPUS, default "all"; empty for none)."""
+    exe = str(binary) if binary else str(find_binary())
+    if not exe.startswith(DOCKER):
+        return [exe, *args]
+    gpus = os.environ.get("LISFLOOD_DOCKER_GPUS", "all")
+    return ["docker", "run", "--rm", *(["--gpus", gpus] if gpus else []), "-v", f"{Path(folder).resolve()}:/work",
+            "-w", "/work", exe[len(DOCKER):], *args]
 
 
 @dataclass
@@ -251,16 +272,25 @@ def write(setup: Setup, folder: str | Path) -> Path:
 
 def run(par: str | Path, binary: str | Path | None = None, timeout: float | None = None) -> Run:
     par = Path(par)
-    exe = Path(binary) if binary else find_binary()
     started = time.perf_counter()
-    proc = subprocess.run([str(exe), "-v", par.name], cwd=par.parent, capture_output=True, text=True, timeout=timeout)
+    proc = subprocess.run(command(["-v", par.name], par.parent, binary), cwd=par.parent, capture_output=True,
+                          text=True, timeout=timeout)
     seconds = time.perf_counter() - started
     (par.parent / "lisflood.log").write_text(proc.stdout + proc.stderr)
     return Run(par.parent, proc.returncode, seconds, proc.stdout + proc.stderr)
 
 
 def engine_info(binary: str | Path | None = None) -> dict:
-    exe = Path(binary) if binary else find_binary()
+    exe = str(binary) if binary else str(find_binary())
+    if exe.startswith(DOCKER):
+        image = exe[len(DOCKER):]
+        ident = subprocess.run(["docker", "image", "inspect", image, "--format", "{{.Id}}"], capture_output=True,
+                               text=True, check=True).stdout.strip()
+        meta = subprocess.run(["docker", "run", "--rm", "--entrypoint", "cat", image, "/opt/lisflood/lisflood.json"],
+                              capture_output=True, text=True)
+        info = json.loads(meta.stdout) if meta.returncode == 0 else {"engine": "LISFLOOD-FP"}
+        return {**info, "container": image, "image_id": ident}
+    exe = Path(exe)
     info_file = exe.with_name("lisflood.json")
     info = json.loads(info_file.read_text()) if info_file.exists() else {"engine": "LISFLOOD-FP"}
     info["sha256"] = hashlib.sha256(exe.read_bytes()).hexdigest()

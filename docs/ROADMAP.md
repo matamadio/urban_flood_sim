@@ -5,6 +5,7 @@ Scope is urban pluvial flooding first, run on a local GPU, with the 3D viewer la
 ## 1. Engine and verification (this milestone, in progress)
 
 - [x] Pinned LISFLOOD-FP 8.3 download and build (CPU here; CUDA by the same script, still to be tested on a GPU).
+- [x] The CUDA build in a container (`engine/Dockerfile`), run through `LISFLOOD_DOCKER` on Windows.
 - [x] Scenario file, design storms (block, Chicago, table), runoff shares, buildings as walls with drained roofs.
 - [x] GeoTIFF outputs, manifest with checksums and water balance.
 - [x] Analytic verification: conservation, still water, kinematic plane, street grid balance.
