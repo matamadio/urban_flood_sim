@@ -62,3 +62,18 @@ def test_missing_outputs_named_with_reason(tmp_path):
     assert set(gpu) == {"max_speed", "depth_at_max_speed", "max_hazard"}
     assert all("GPU" in why for why in gpu.values())
     assert "GPU" not in Results(tmp_path).missing(gpu=False)["max_speed"]
+
+
+def test_permanent_water_is_not_flooded(tmp_path):
+    import numpy as np
+
+    from urbanflood.results import Results
+
+    _mass(tmp_path, rain_col=10.0, qout=0.0, stored=10.0, inputs_rain=10.0)
+    head = "ncols 3\nnrows 2\nxllcorner 0\nyllcorner 0\ncellsize 2\nNODATA_value -9999\n"
+    (tmp_path / "out" / "res.max").write_text(head + "2.0 0.5 0.0\n0.2 0.0 0.0\n")   # 2 m in the river
+    river = np.array([[True, False, False], [False, False, False]])
+    r = Results(tmp_path)
+    assert r.summary()["max_depth_m"] == 2.0 and r.summary()["flooded_area_m2"][">0.1m"] == 12.0
+    s = r.summary(permanent_water=river)
+    assert s["max_depth_m"] == 0.5 and s["flooded_area_m2"][">0.1m"] == 8.0 and s["permanent_water_m2"] == 4.0

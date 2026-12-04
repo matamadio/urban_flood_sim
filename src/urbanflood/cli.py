@@ -48,7 +48,7 @@ def run_scenario(sc: Scenario | str | Path, out: Path, gpu: bool | None = None, 
         res = Results(engine, setup.dem.crs)
         manifest["outputs"] = [p.name for p in res.export(out / "results")]
         manifest["missing_outputs"] = res.missing(setup.gpu)
-        manifest["summary"] = res.summary()
+        manifest["summary"] = res.summary(permanent_water=sc.permanent_water())
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest, result
 

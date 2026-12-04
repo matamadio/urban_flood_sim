@@ -63,7 +63,8 @@ urbanflood run cases/glasgow/scenario.toml
 
 A run folder holds `scenario.toml` (a copy), `engine/` (the exact LISFLOOD-FP inputs and outputs),
 `results/*.tif` (maximum depth, speed, depth × speed, hazard, time of peak, time first wet) and `manifest.json`:
-engine version and checksum, input checksums, storm, solver settings, timings, summary and the **water balance**
+engine version and checksum, input checksums, storm, solver settings, timings, summary (flooded area leaves out
+the scenario's `permanent_water` cells) and the **water balance**
 (rain = stored + outflow). A run whose balance is off by more than 1 % is flagged as unusable.
 
 ## Scenario file

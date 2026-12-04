@@ -35,13 +35,20 @@ class Scenario:
     def inputs(self) -> dict[str, Path]:
         """Every file the scenario reads, by role."""
         files = {"dem": self.file(self.data["domain"]["dem"])}
-        if "buildings" in self.data["domain"]:
-            files["buildings"] = self.file(self.data["domain"]["buildings"])
+        for key in ("buildings", "permanent_water"):
+            if key in self.data["domain"]:
+                files[key] = self.file(self.data["domain"][key])
         for key in ("manning", "runoff"):
             v = self.data.get("surface", {}).get(key)
             if isinstance(v, str):
                 files[key] = self.file(v)
         return files
+
+    def permanent_water(self):
+        """Boolean grid of permanent water (rivers, lakes, sea), or None when the scenario has none. It is left out
+        of the flooded area: water there is not a flood."""
+        path = self.data["domain"].get("permanent_water")
+        return None if path is None else raster.read(self.file(path)).values > 0.5
 
     def checksums(self) -> dict[str, str]:
         return {role: hashlib.sha256(p.read_bytes()).hexdigest() for role, p in self.inputs().items()}

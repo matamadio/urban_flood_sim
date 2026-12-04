@@ -28,6 +28,7 @@ urbanflood run cases/glasgow/scenario.toml
 
 Everything is cached under `$URBANFLOOD_CACHE` (default `~/.cache/urbanflood`); COGs are read only over the
 box. Each case folder gets `dem.tif`, `dsm.tif` (unfiltered), `buildings.tif` and `.geojson`, `landcover.tif`,
+`permanent_water.tif` (WorldCover class 80: rivers, lakes, sea; left out of the flooded area in the summary),
 `manning.tif`, `runoff.tif`, `scenario.toml` and **`sources.json`**: every URL, release, licence, parameter and
 class share used, so the case can be traced and credited.
 

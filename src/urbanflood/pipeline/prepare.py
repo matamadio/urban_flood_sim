@@ -128,6 +128,8 @@ def prepare(area: Area, out: Path, *, cell: float = 2.0, return_period: float = 
     raster.write_geotiff(grid.like(mask.astype(float)), out / "buildings.tif", "1 where a building stands")
     runoff = np.where(mask, ROOF_RUNOFF, runoff)
     raster.write_geotiff(grid.like(classes.astype(float)), out / "landcover.tif", "ESA WorldCover 2021 class")
+    raster.write_geotiff(grid.like((classes == landcover.WATER).astype(float)), out / "permanent_water.tif",
+                         "1 where WorldCover maps permanent water (rivers, lakes, sea)")
     raster.write_geotiff(grid.like(manning), out / "manning.tif", "Manning's n, s/m^(1/3)")
     raster.write_geotiff(grid.like(runoff), out / "runoff.tif", "share of rain that runs off")
     sources["surface"] = {"roof_runoff": ROOF_RUNOFF,
@@ -166,6 +168,7 @@ name = "{out.name}"
 [domain]
 dem = "dem.tif"
 buildings = "buildings.tif"
+permanent_water = "permanent_water.tif"   # rivers, lakes, sea: not counted as flooded in the summary
 free_edges = ["N", "E", "S", "W"]   # water leaves across every edge of the box
 
 [surface]

@@ -73,13 +73,21 @@ class Results:
         return {name: why.get(name, "not written by LISFLOOD-FP") for name, (suffix, _) in FIELDS.items()
                 if not (self.out / f"res{suffix}").exists()}
 
-    def summary(self, thresholds: tuple[float, ...] = (0.1, 0.3, 0.5, 1.0)) -> dict:
+    def summary(self, thresholds: tuple[float, ...] = (0.1, 0.3, 0.5, 1.0), permanent_water=None) -> dict:
+        """Deepest water and flooded area by depth. Cells in `permanent_water` (a boolean grid, e.g.
+        Scenario.permanent_water()) are left out: a river or the sea is not a flood."""
         depth = self.field("max_depth")
         d = np.nan_to_num(depth.values)
+        if permanent_water is not None:
+            if permanent_water.shape != d.shape:
+                raise ValueError(f"permanent water grid {permanent_water.shape} is not the depth grid {d.shape}")
+            d = np.where(permanent_water, 0.0, d)
         out = {
             "max_depth_m": float(d.max()),
             "flooded_area_m2": {f">{t:g}m": float((d > t).sum() * depth.cell_area) for t in thresholds},
         }
+        if permanent_water is not None:
+            out["permanent_water_m2"] = float(permanent_water.sum() * depth.cell_area)
         out["water_balance"] = self.balance()
         return out
 
