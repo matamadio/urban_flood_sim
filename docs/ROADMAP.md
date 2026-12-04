@@ -12,7 +12,7 @@ Scope is urban pluvial flooding first, run on a local GPU, with the 3D viewer la
 - [x] CUDA build running on a local GPU (Docker, RTX 3060): matches the CPU within 2 mm on the Glasgow case.
 - [ ] Run the verification and `tests/quick_test.sh` of LISFLOOD-FP on the CUDA build; the GPU solver does not
   report rain or outflow, so the balance checks need the stored volume against the inputs.
-- [ ] Maximum speed and hazard on the GPU: LISFLOOD-FP's CUDA solver does not track them (a GPU run says so).
+- [x] Maximum speed and hazard on the GPU: patch to LISFLOOD-FP's CUDA solver (`engine/patches`), matches the CPU.
 - [ ] Find out why FV1 diverges on the street grid.
 
 ## 2. Benchmarks ([results](BENCHMARKS.md))

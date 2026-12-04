@@ -59,6 +59,6 @@ def test_missing_outputs_named_with_reason(tmp_path):
     for suffix in (".max", ".maxtm", ".inittm"):            # what the GPU solver writes
         (out / f"res{suffix}").write_text("")
     gpu = Results(tmp_path).missing(gpu=True)
-    assert set(gpu) == {"max_speed", "max_unit_discharge", "max_hazard"}
+    assert set(gpu) == {"max_speed", "depth_at_max_speed", "max_hazard"}
     assert all("GPU" in why for why in gpu.values())
     assert "GPU" not in Results(tmp_path).missing(gpu=False)["max_speed"]

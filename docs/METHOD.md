@@ -43,8 +43,9 @@ street. Total volume is preserved exactly. Why not raised blocks: see [below](#b
 ## Outputs
 
 - **Maximum depth:** `.max`.
-- **Speed:** `.maxVc`.
-- **Depth × speed:** `.maxVcd`.
+- **Speed:** `.maxVc`. Its largest values can come from the wetting front, when the water is about 1 mm deep;
+  read it with the depth at that moment (`.maxVcd`), or use the hazard.
+- **Depth at the time of maximum speed:** `.maxVcd` (m; the suffix suggests depth × speed, but it is not).
 - **LISFLOOD-FP's hazard:** `.maxHaz`. It is h × (v + 1.5), its implementation of Defra 2006. It is not the full
   FD2320 rating with debris factor, which needs depth and speed at the same instant; that is planned.
 - **Timing:** time of peak and time first wet.

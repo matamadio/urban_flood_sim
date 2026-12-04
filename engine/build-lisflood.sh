@@ -26,7 +26,19 @@ if [ ! -f "$WORK/$FILE" ]; then
   mv "$WORK/$FILE.part" "$WORK/$FILE"
 fi
 echo "$MD5  $WORK/$FILE" | md5sum -c -
-[ -d "$SRC" ] || unzip -q "$WORK/$FILE" -d "$WORK"
+rm -rf "$SRC"
+unzip -q "$WORK/$FILE" -d "$WORK"
+
+# Our patches to the released source (engine/patches, see engine/README.md). The release has CRLF line ends: the
+# files a patch touches are converted to LF first, so the patches stay plain text.
+PATCHES=""
+for p in "$HERE"/patches/*.patch; do
+  [ -f "$p" ] || continue
+  for f in $(sed -n 's|^+++ b/||p' "$p"); do sed -i 's/\r$//' "$SRC/$f"; done
+  patch -d "$SRC" -p1 --forward --quiet < "$p"
+  PATCHES="$PATCHES${PATCHES:+,}\"$(basename "$p" .patch)\""
+  echo "Applied $(basename "$p")"
+done
 
 GPU=${GPU:-auto}
 ARGS=(-S "$SRC/source" -B "$WORK/build" -D_CONFIG="$SRC/config.float.cmake" -DCMAKE_BUILD_TYPE=Release)
@@ -43,7 +55,7 @@ rm -rf "$WORK/build"
 cmake "${ARGS[@]}"
 cmake --build "$WORK/build" -j"$(nproc 2>/dev/null || echo 4)"
 cp "$WORK/build/lisflood" "$HERE/bin/lisflood"
-printf '{"engine":"LISFLOOD-FP","version":"%s","zenodo_record":%s,"md5":"%s","build":"%s","precision":"single"}\n' \
-  "$VERSION" "$RECORD" "$MD5" "$KIND" > "$HERE/bin/lisflood.json"
+printf '{"engine":"LISFLOOD-FP","version":"%s","zenodo_record":%s,"md5":"%s","build":"%s","precision":"single","patches":[%s]}\n' \
+  "$VERSION" "$RECORD" "$MD5" "$KIND" "$PATCHES" >"$HERE/bin/lisflood.json"
 "$HERE/bin/lisflood" -version | head -2 || echo "(built; it cannot start here without a GPU driver)"
 echo "Installed $HERE/bin/lisflood ($KIND)"

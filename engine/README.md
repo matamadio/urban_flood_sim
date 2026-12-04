@@ -11,14 +11,40 @@ Settings:
 - **Output:** the binary goes to `engine/bin/lisflood`, with `lisflood.json` describing the build.
   `urbanflood` finds it there, or through `$LISFLOOD_BIN`.
 
-Tested so far: the CPU build on Ubuntu 24.04 (GCC 13, CMake 3.28, libnetcdf 4.9). The CUDA build is not yet
-tested by this project. 8.3 states it fixes the build failure of 8.2 with CUDA 12.
+Tested so far: the CPU build on Ubuntu 24.04 (GCC 13, CMake 3.28, libnetcdf 4.9), and the CUDA build in Docker
+(below). 8.3 states it fixes the build failure of 8.2 with CUDA 12.
 
 LISFLOOD-FP's own quick test, on a CUDA build:
 
 ```bash
 engine/.build/LISFLOOD-FP-8.3/tests/quick_test.sh engine/.build/build/lisflood
 ```
+
+## Patches
+
+`build-lisflood.sh` applies every `engine/patches/*.patch` to the released source after the MD5 check and lists them
+under `patches` in `lisflood.json`, which every run manifest records.
+
+- **`gpu-max-speed-hazard`.** The released CUDA solver (`source/cuda/acc`) keeps running maxima of depth only; the
+  code for speed and hazard exists for the CPU solvers alone (`UpdateV`, `util.cpp`). The patch ports `UpdateV`
+  into the GPU's maximum-depth kernel, with the same formulas: speed from the larger face velocity in x and in y,
+  hazard h × (v + 1.5), and the depth at the time of maximum speed. It updates every time step, as the CPU does, and
+  writes `.maxVc`, `.maxVcd` and `.maxHaz` when `voutput` is on. It also zeroes the face velocities at allocation:
+  the flux kernels never write the boundary faces.
+
+  Check on the Glasgow case (111,418 cells of 2 m, 100-year BURGER hour), GPU against the CPU solver:
+
+  | Field | Largest | Largest difference | RMSE | Agreement |
+  |---|---|---|---|---|
+  | Maximum depth | 1.195 m | 0.002 m | 0.0001 m | CSI 0.9997 over 0.1 m |
+  | Hazard | 1.793 | 0.039 | 0.0006 | CSI 1.0 over 0.5 |
+  | Depth at maximum speed | 0.28 m | 0.16 m | 0.008 m | median ratio 1.00 |
+  | Maximum speed | 1.90 m/s | 1.3 m/s | 0.035 m/s | median ratio 1.00, 99 % within 0.15 m/s |
+
+  The large speed differences are in cells whose fastest moment came at the wetting front, about 1 mm deep, where
+  speed is discharge over a depth near the 1 mm threshold and the slightly different time steps of the two solvers
+  matter. That is a property of LISFLOOD-FP's maximum speed on any solver; hazard, which multiplies by depth, is not
+  affected. The analytic verification passes on the patched image.
 
 ## Docker (Windows, or any machine without the toolchain)
 
@@ -49,10 +75,8 @@ on the EA 8A box, 100-year BURGER hour, 111,418 cells of 2 m) GPU and CPU maximu
   `libnvdxgdmal.so.1` and every CUDA call fails with *named symbol not found* (code 500).
 - The GPU solver leaves the rain and outflow columns of `res.mass` at zero, so `Results.balance()` takes the rain
   from the inputs and checks only that no water was created (`complete: false`).
-- The GPU solver writes no maximum speed, unit discharge or hazard (`.maxVc`, `.maxVcd`, `.maxHaz`), so a GPU run
-  has no `max_speed`, `max_unit_discharge` or `max_hazard` GeoTIFF; the manifest lists them under `missing_outputs`
-  and `urbanflood run` says so. The 10-minute velocity snapshots are no substitute: on the Glasgow case their maximum
-  is a median 30 % (10th percentile 10 %) of the true peak speed. Run on the CPU when speed or hazard is needed.
+- Maximum speed and hazard on the GPU come from our patch (next section). Without it, a GPU run has no `max_speed`,
+  `depth_at_max_speed` or `max_hazard`; the manifest lists them under `missing_outputs` and `urbanflood run` says so.
 
 Zenodo refused the source download from inside the container (403). Put `LISFLOOD-FP-8.3.zip` in `engine/`
 first (download it on the host); the Dockerfile uses it, and the script checks its MD5 either way.

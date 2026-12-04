@@ -11,11 +11,12 @@ ARG CUDA=12.6.3
 FROM nvidia/cuda:${CUDA}-devel-ubuntu22.04 AS build
 ARG CUDA_ARCH=86
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        cmake g++ make libnetcdf-dev libnuma-dev unzip curl ca-certificates \
+        cmake g++ make libnetcdf-dev libnuma-dev unzip curl ca-certificates patch \
     && rm -rf /var/lib/apt/lists/*
 # Zenodo may refuse downloads from inside a container (403): put LISFLOOD-FP-8.3.zip in engine/ first and it is used
 # instead (the script still checks its MD5).
 COPY build-lisflood.sh LISFLOOD-FP-8.3.zi[p] /src/engine/
+COPY patches /src/engine/patches/
 RUN mkdir -p /src/engine/.build && { [ ! -f /src/engine/LISFLOOD-FP-8.3.zip ] || mv /src/engine/LISFLOOD-FP-8.3.zip /src/engine/.build/; } \
     && sed -i 's/\r$//' /src/engine/build-lisflood.sh \
     && GPU=cuda CUDA_ARCH=${CUDA_ARCH} bash /src/engine/build-lisflood.sh \

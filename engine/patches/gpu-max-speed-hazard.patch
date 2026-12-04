@@ -1,0 +1,124 @@
+diff -ru a/source/cuda/acc/cuda_acc_flow.cu b/source/cuda/acc/cuda_acc_flow.cu
+--- a/source/cuda/acc/cuda_acc_flow.cu
++++ b/source/cuda/acc/cuda_acc_flow.cu
+@@ -2,6 +2,7 @@
+ #include "cuda_geometry.cuh"
+ #include "cuda_solver.cuh"
+ #include "cuda_util.cuh"
++#include <cstring>
+ 
+ void lis::cuda::acc::Flow::allocate_pinned
+ (
+@@ -23,6 +24,16 @@
+ 	flow.Qyold = cuda::GhostRaster::allocate_pinned_Q(geometry);
+ 	flow.Vx = cuda::GhostRaster::allocate_pinned_Q(geometry);
+ 	flow.Vy = cuda::GhostRaster::allocate_pinned_Q(geometry);
++	flow.maxVc = cuda::GhostRaster::allocate_pinned_H(geometry);
++	flow.maxVcH = cuda::GhostRaster::allocate_pinned_H(geometry);
++	flow.maxHaz = cuda::GhostRaster::allocate_pinned_H(geometry);
++	const size_t bytes = lis::GhostRaster::elements_H(geometry) * sizeof(NUMERIC_TYPE);
++	memset(flow.maxVc, 0, bytes);
++	memset(flow.maxVcH, 0, bytes);
++	memset(flow.maxHaz, 0, bytes);
++	const size_t qbytes = lis::GhostRaster::elements_Q(geometry) * sizeof(NUMERIC_TYPE);
++	memset(flow.Vx, 0, qbytes);	// boundary faces are never written by the flux kernels
++	memset(flow.Vy, 0, qbytes);
+ }
+ 
+ void lis::cuda::acc::Flow::allocate_device
+@@ -46,6 +57,9 @@
+ 	flow.Qyold = cuda::GhostRaster::allocate_device_Q(geometry);
+ 	flow.Vx = cuda::GhostRaster::allocate_device_Q(geometry);
+ 	flow.Vy = cuda::GhostRaster::allocate_device_Q(geometry);
++	flow.maxVc = cuda::GhostRaster::allocate_device_H(geometry);
++	flow.maxVcH = cuda::GhostRaster::allocate_device_H(geometry);
++	flow.maxHaz = cuda::GhostRaster::allocate_device_H(geometry);
+ }
+ 
+ void lis::cuda::acc::Flow::copy
+@@ -70,6 +84,9 @@
+ 	cuda::GhostRaster::copy_Q(dst.Qyold, src.Qyold, geometry);
+ 	cuda::GhostRaster::copy_Q(dst.Vx, src.Vx, geometry);
+ 	cuda::GhostRaster::copy_Q(dst.Vy, src.Vy, geometry);
++	cuda::GhostRaster::copy_H(dst.maxVc, src.maxVc, geometry);
++	cuda::GhostRaster::copy_H(dst.maxVcH, src.maxVcH, geometry);
++	cuda::GhostRaster::copy_H(dst.maxHaz, src.maxHaz, geometry);
+ }
+ 
+ void lis::cuda::acc::Flow::free_pinned
+@@ -91,6 +108,9 @@
+ 	cuda::free_pinned(flow.Qyold);
+ 	cuda::free_pinned(flow.Vx);
+ 	cuda::free_pinned(flow.Vy);
++	cuda::free_pinned(flow.maxVc);
++	cuda::free_pinned(flow.maxVcH);
++	cuda::free_pinned(flow.maxHaz);
+ }
+ 
+ void lis::cuda::acc::Flow::free_device
+@@ -112,4 +132,7 @@
+ 	cuda::free_device(flow.Qyold);
+ 	cuda::free_device(flow.Vx);
+ 	cuda::free_device(flow.Vy);
++	cuda::free_device(flow.maxVc);
++	cuda::free_device(flow.maxVcH);
++	cuda::free_device(flow.maxHaz);
+ }
+diff -ru a/source/cuda/acc/cuda_acc_flow.cuh b/source/cuda/acc/cuda_acc_flow.cuh
+--- a/source/cuda/acc/cuda_acc_flow.cuh
++++ b/source/cuda/acc/cuda_acc_flow.cuh
+@@ -28,6 +28,11 @@
+ 	NUMERIC_TYPE* __restrict__ Vx;
+ 	NUMERIC_TYPE* __restrict__ Vy;
+ 
++	// urbanflood patch: maximum cell speed, depth at that speed, and hazard, as the CPU solvers' UpdateV
++	NUMERIC_TYPE* __restrict__ maxVc;
++	NUMERIC_TYPE* __restrict__ maxVcH;
++	NUMERIC_TYPE* __restrict__ maxHaz;
++
+ 	static void allocate_pinned
+ 	(
+ 		Flow& flow,
+diff -ru a/source/cuda/acc/cuda_acc_snapshot.cu b/source/cuda/acc/cuda_acc_snapshot.cu
+--- a/source/cuda/acc/cuda_acc_snapshot.cu
++++ b/source/cuda/acc/cuda_acc_snapshot.cu
+@@ -55,6 +55,12 @@
+ 	write_max(U.totalHtm, ".totaltm", 0);
+ 	write_max(U.maxH, ".max", 0);
+ 	write_max(U.maxHtm, ".maxtm", 0);
++	if (write_velocity)	// urbanflood patch: tracked when voutput is on
++	{
++		write_max(U.maxVc, ".maxVc", 0);
++		write_max(U.maxVcH, ".maxVcd", 0);
++		write_max(U.maxHaz, ".maxHaz", 0);
++	}
+ 
+ 
+ //	writer_elev = write_async_maxes(ElevationWriter(U.H, DEM), ".elev", 0);
+diff -ru a/source/cuda/acc/cuda_acc_solver.cu b/source/cuda/acc/cuda_acc_solver.cu
+--- a/source/cuda/acc/cuda_acc_solver.cu
++++ b/source/cuda/acc/cuda_acc_solver.cu
+@@ -576,6 +576,23 @@
+ 					Uold.maxHtm[pqptr] = time / C(3600.0);
+ 				}
+ 			}
++
++			// urbanflood patch: maximum speed and hazard, as UpdateV in util.cpp (CPU solvers). Face velocities are
++			// written by the flux kernels when voutput is on; faces of cell (i, j) in the (xsz + 1)-wide Q layout.
++			if (cuda::solver_params.voutput == ON)
++			{
++				int qw = i + j * (cuda::geometry.xsz + 1);
++				NUMERIC_TYPE Xv = FMAX(FABS(Uold.Vx[qw]), FABS(Uold.Vx[qw + 1]));
++				NUMERIC_TYPE Yv = FMAX(FABS(Uold.Vy[qw]), FABS(Uold.Vy[qw + cuda::geometry.xsz + 1]));
++				NUMERIC_TYPE Vc = SQRT(Xv * Xv + Yv * Yv);
++				NUMERIC_TYPE Haz = Uold.H[pqptr] * (Vc + C(1.5)); // DEFRA 2006, as the CPU solvers
++				Uold.maxHaz[pqptr] = FMAX(Uold.maxHaz[pqptr], Haz);
++				if (Vc > Uold.maxVc[pqptr])
++				{
++					Uold.maxVc[pqptr] = Vc;
++					Uold.maxVcH[pqptr] = Uold.H[pqptr];
++				}
++			}
+ 		
+ 
+ 		}

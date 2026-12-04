@@ -14,14 +14,14 @@ from .raster import Grid
 FIELDS = {
     "max_depth": (".max", "maximum water depth (m)"),
     "max_speed": (".maxVc", "maximum flow speed (m/s)"),
-    "max_unit_discharge": (".maxVcd", "maximum depth x speed (m2/s)"),
+    "depth_at_max_speed": (".maxVcd", "depth at the time of maximum speed (m)"),
     "max_hazard": (".maxHaz", "maximum of depth x (speed + 1.5), LISFLOOD-FP hazard (m2/s)"),
     "time_of_max": (".maxtm", "time of maximum depth (h)"),
     "first_wet": (".inittm", "time the cell first got wet (h)"),
 }
-# Fields the CUDA solver of LISFLOOD-FP 8.3 does not write. Its 10-minute velocity snapshots are no substitute: on
-# the Glasgow case their maximum is a median 30 % of the true peak speed.
-NOT_ON_GPU = ("max_speed", "max_unit_discharge", "max_hazard")
+# Fields the released CUDA solver of LISFLOOD-FP 8.3 does not write; engine/patches/gpu-max-speed-hazard.patch adds
+# them. Velocity snapshots are no substitute: on the Glasgow case their maximum is a median 30 % of the true peak.
+NOT_ON_GPU = ("max_speed", "depth_at_max_speed", "max_hazard")
 
 
 @dataclass
@@ -68,7 +68,8 @@ class Results:
 
     def missing(self, gpu: bool = False) -> dict[str, str]:
         """Output fields the run did not write, with the reason."""
-        why = {n: "not written by the GPU solver; run on the CPU for it" for n in NOT_ON_GPU} if gpu else {}
+        reason = "not written by this GPU engine (built without engine/patches); run on the CPU for it"
+        why = dict.fromkeys(NOT_ON_GPU, reason) if gpu else {}
         return {name: why.get(name, "not written by LISFLOOD-FP") for name, (suffix, _) in FIELDS.items()
                 if not (self.out / f"res{suffix}").exists()}
 
