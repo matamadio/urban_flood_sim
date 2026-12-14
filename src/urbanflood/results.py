@@ -97,7 +97,10 @@ class Results:
 
         LISFLOOD-FP 8.3's GPU solver leaves the rain and outflow columns at zero. Then the rain is taken from the
         inputs, outflow and residual are None ("complete": False), and only `excess_share` can be checked: water
-        stored beyond what fell, as a share of it (above 0 means the solver created water)."""
+        stored beyond what fell, as a share of it (above 0 means the solver created water).
+
+        `peak_excess_share` is the same for the most water stored at any time in the run. A solver that creates
+        water and later loses it across the edges can end with a plausible volume; its peak gives it away."""
         m = self.mass()
         t, q = m["Time"], m["Qout"]
         info = self.folder / "inputs.json"
@@ -105,13 +108,15 @@ class Results:
         # LISFLOOD-FP leaves point sources out of its own Qin column; take their volume from the inputs.
         inflow = inputs.get("inflow_m3", 0.0)
         stored = float(m["Vol"][-1])
+        peak = float(m["Vol"].max())
         rain = float(m["Rain-(Inf+Evap)"][-1])
         complete = not (rain == 0 and not q.any() and inputs.get("rain_m3", 0) > 0)
         if not complete:
             rain = float(inputs["rain_m3"])
         total = rain + inflow
         out = {"rain_m3": rain, "inflow_m3": inflow, "stored_m3": stored, "complete": complete,
-               "excess_share": (stored - total) / total if total else 0.0}
+               "excess_share": (stored - total) / total if total else 0.0,
+               "peak_stored_m3": peak, "peak_excess_share": (peak - total) / total if total else 0.0}
         if complete:
             outflow = float(np.sum(q[1:] * np.diff(t)) + q[0] * t[0])
             residual = total - stored - outflow
@@ -151,7 +156,12 @@ def balance_verdict(b: dict, tolerance: float = 0.01) -> tuple[bool, str]:
     if b.get("residual_share") is not None:
         if abs(b["residual_share"]) > tolerance:
             return False, f"the water balance is off by {b['residual_share']:.1%}"
-        return True, f"water balance closes within {abs(b['residual_share']):.2%}"
-    if b["excess_share"] > tolerance:
+        ok = f"water balance closes within {abs(b['residual_share']):.2%}"
+    elif b["excess_share"] > tolerance:
         return False, f"the solver stored {b['excess_share']:.1%} more water than fell"
-    return True, "no water created (outflow not reported by the GPU solver, so the full balance is not checked)"
+    else:
+        ok = "no water created (outflow not reported by the GPU solver, so the full balance is not checked)"
+    if b.get("peak_excess_share", 0.0) > tolerance:
+        return False, (f"the solver created water: at its peak the model held {b['peak_excess_share'] + 1:.1f} times "
+                       "all the water that went in")
+    return True, ok

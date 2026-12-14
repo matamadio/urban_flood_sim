@@ -46,6 +46,17 @@ under `patches` in `lisflood.json`, which every run manifest records.
   matter. That is a property of LISFLOOD-FP's maximum speed on any solver; hazard, which multiplies by depth, is not
   affected. The analytic verification passes on the patched image.
 
+- **`gpu-dry-check`.** The released CUDA depth update (`update_H`, `cuda/cuda_boundary.cu`) handles a cell that would
+  drain below zero by scaling its outflows in local copies only: the neighbours still receive the full inflow and the
+  emptied cell is clipped to zero, so water is created. The CPU's `DryCheck` (`util.cpp`) scales the stored fluxes
+  instead. The patch does the same in a kernel of its own, before the depth update; each face is an outflow of at most
+  one cell, so no two threads write it. It matters where thin films drain fast: rain on steep slopes. On a 3 x 3 km
+  piece of Mindelo (Cabo Verde, slopes up to 70°, 38 mm/h for 30 min) the released GPU solver held 36 million m³ at its
+  peak, 560 times the rain, then lost most of it across the edges; patched, it holds 37,067 m³ against the CPU's
+  37,083 m³ (wet area over 0.1 m: CSI 0.991). On the Glasgow case nothing changes (maximum depth CSI 0.9994, largest
+  difference 2 mm). The run's water balance also checks the peak volume now (`Results.balance`), because the final
+  volume alone did not show this.
+
 ## Docker (Windows, or any machine without the toolchain)
 
 `engine/Dockerfile` runs the same script inside `nvidia/cuda:12.6.3-devel-ubuntu22.04` and copies the binary

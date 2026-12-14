@@ -1,0 +1,57 @@
+diff -ru a/source/cuda/cuda_boundary.cu b/source/cuda/cuda_boundary.cu
+--- a/source/cuda/cuda_boundary.cu
++++ b/source/cuda/cuda_boundary.cu
+@@ -216,6 +216,43 @@
+ }
+ 
+ 
++__global__ void dry_check
++(
++	NUMERIC_TYPE* H,
++	NUMERIC_TYPE* Qx,
++	NUMERIC_TYPE* Qy
++)
++{
++	// Scale the outflows of a cell that would empty below zero, in the stored fluxes, as the CPU DryCheck
++	// (util.cpp) does: both cells either side of a face then see the same flux and water is conserved. The
++	// released kernel scaled only local copies inside update_H, so the neighbours still received the full
++	// inflow and the emptied cell was clipped to zero: water was created wherever thin films drained fast
++	// (rain on steep slopes). Each face is an outflow of at most one cell, so no two threads write it.
++	int global_i = blockIdx.x * blockDim.x + threadIdx.x;
++	int global_j = blockIdx.y * blockDim.y + threadIdx.y;
++
++	for (int j = global_j; j < cuda::geometry.ysz; j += blockDim.y * gridDim.y)
++	{
++		for (int i = global_i; i < cuda::geometry.xsz; i += blockDim.x * gridDim.x)
++		{
++			NUMERIC_TYPE& q1 = Qx[i + j * (cuda::geometry.xsz + 1)];
++			NUMERIC_TYPE& q2 = Qx[i + j * (cuda::geometry.xsz + 1) + 1];
++			NUMERIC_TYPE& q3 = Qy[i + j * (cuda::geometry.xsz + 1)];
++			NUMERIC_TYPE& q4 = Qy[i + (j + 1) * (cuda::geometry.xsz + 1)];
++			NUMERIC_TYPE dV = cuda::dt * (q1 - q2 + q3 - q4);
++			NUMERIC_TYPE cv = H[i + j * cuda::geometry.xsz] * (cuda::geometry.dx * cuda::geometry.dx);
++			if (cv + dV < C(0.0))
++			{
++				NUMERIC_TYPE WDweight = -cv / dV;
++				if (q1 < C(0.0)) q1 *= WDweight;
++				if (q2 > C(0.0)) q2 *= WDweight;
++				if (q3 < C(0.0)) q3 *= WDweight;
++				if (q4 > C(0.0)) q4 *= WDweight;
++			}
++		}
++	}
++}
++
+ __global__ void update_H
+ (
+ 	NUMERIC_TYPE* H,
+@@ -677,7 +714,8 @@
+ )
+ {
+ 	cuda::update_point_sources_Q << <1, CUDA_BLOCK_SIZE >> > (H, mass_stats);
+-	cuda::update_H << <grid_size, cuda::block_size >> > (H, Qx, Qy, drycheck);
++	if (drycheck) cuda::dry_check << <grid_size, cuda::block_size >> > (H, Qx, Qy);
++	cuda::update_H << <grid_size, cuda::block_size >> > (H, Qx, Qy, 0);
+ 	cuda::update_point_sources_H << <1, CUDA_BLOCK_SIZE >> > (H, DEM, mass_stats);
+ }								  
+ void lis::cuda::Boundary::drain_nodata_water

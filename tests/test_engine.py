@@ -51,6 +51,22 @@ def test_balance_cpu_and_gpu_mass_files(tmp_path):
     assert not ok and "6.0% more water" in why
 
 
+def test_water_created_then_lost_is_caught(tmp_path):
+    """The released GPU solver created water on steep slopes that later left the box: the run ended with less
+    water than fell, so only the peak shows it."""
+    from urbanflood.results import Results, balance_verdict
+
+    out = tmp_path / "out"
+    _mass(tmp_path, rain_col=0.0, qout=0.0, stored=40.0, inputs_rain=100.0)
+    rows = (out / "res.mass").read_text().splitlines()
+    rows.insert(2, "90 1 1 90 0 5000.0 0 0 0 0 0 0")
+    (out / "res.mass").write_text("\n".join(rows) + "\n")
+    b = Results(tmp_path).balance()
+    assert b["excess_share"] < 0 and b["peak_stored_m3"] == 5000.0
+    ok, why = balance_verdict(b)
+    assert not ok and "50.0 times" in why
+
+
 def test_missing_outputs_named_with_reason(tmp_path):
     from urbanflood.results import Results
 
